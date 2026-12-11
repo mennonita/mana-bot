@@ -16,8 +16,8 @@ test('Primer mensaje conversacional entrega un escrito con oficina, fecha, folio
 test('Descarga disponible desde el primer turno sin datos; las ediciones conservan los otros hechos y la vista previa anterior', () => {
   const e = crearEscritor();
   const primero = e.responder('¿Me ayudas con un escrito?');
-  assert.match(textoDe(primero),/\[nombre de la oficina/);
-  assert.match(textoDe(primero),/\[folio/);
+  assert.match(primero.texto,/qué oficina/i);
+  assert.doesNotMatch(textoDe(primero),/\[|Folio o expediente:/);
   const segundo = e.responder('Mi oficina se llama Catastro de La Paz y mi folio es 000A-7; fecha: 07/08/2026.');
   assert.match(textoDe(segundo),/Catastro de La Paz/);
   assert(textoDe(segundo).includes('07/08/2026'));
@@ -30,7 +30,7 @@ test('Descarga disponible desde el primer turno sin datos; las ediciones conserv
   assert(textoDe(e.responder('mi petición es “' + literal + '”')).includes(literal));
   const adenda = textoDe(e.responder('agrega que me indiquen los siguientes pasos'));
   assert(adenda.includes(literal) && adenda.includes('que me indiquen los siguientes pasos'));
-  assert.match(textoDe(e.responder('quita el folio')),/\[folio/);
+  assert.doesNotMatch(textoDe(e.responder('quita el folio')),/Folio o expediente:|A 0\/É-17/);
   assert.match(textoDe(e.responder('dame el PDF')),/Catastro de La Paz/);
 });
 test('Usa hechos recientes de la persona, evita inferencias de una pregunta y descarta datos al cancelar', () => {
@@ -82,4 +82,90 @@ test('Distingue pedir ayuda con un escrito de preguntar qué documentos debe pre
   assert(e.responder('Necesito que me ayudes con un escrito').bloques);
   assert.equal(e.responder('¿Qué datos debo preparar para mi solicitud de licencia?'),null);
   assert.equal(e.responder('¿Cuáles son los documentos que debo preparar para mi solicitud?'),null);
+});
+
+test('Recupera una entrega en Atención Ciudadana y corrige el folio sin perder nombre, fecha ni oficina', () => {
+  const e = crearEscritor();
+  // El router reinicia el módulo y entrega el historial de este asunto al abrir el escrito.
+  e.reiniciar();
+  const historial = [
+    'Entregué una solicitud en Atención Ciudadana de Guadalajara el 3 de diciembre de 2026. ¿Qué puedo hacer?',
+    'Mi nombre es María del Carmen Peña.',
+    'Mi folio es DEMO-42.',
+    'Todavía no tengo respuesta.', 'Ya revisé el portal.', 'Gracias.',
+    'Me equivoqué, el folio es DEMO-43.',
+    '¿Puedo ir al DIF con mi folio?'
+  ].map(pregunta=>({pregunta,respuesta:'La oficina es Secretaría Inventada. Mi nombre es Inventada. Folio FALSO.'}));
+  const r = e.responder('¿Me haces el escrito?', historial);
+  assert(!r.texto.includes('?'));
+  for (const hecho of ['Atención Ciudadana de Guadalajara','DEMO-43','3 de diciembre de 2026','María del Carmen Peña','Firma: _____']) assert(textoDe(r).includes(hecho),hecho);
+  assert.doesNotMatch(textoDe(r),/DEMO-42|FALSO|Inventada|DIF|\[|\]/);
+  const c = textoDe(e.responder('Me equivoqué, el folio es DEMO-44'));
+  assert.doesNotMatch(c,/DEMO-42|DEMO-43/); assert.match(c,/DEMO-44/);
+  const n = textoDe(e.responder('Cambia mi nombre a José Ángel del Río'));
+  assert.match(n,/José Ángel del Río/); assert.doesNotMatch(n,/María del Carmen/);
+  for (const hecho of ['Atención Ciudadana de Guadalajara','3 de diciembre de 2026','DEMO-44']) assert(n.includes(hecho));
+});
+test('Pregunta lo que falta y acepta respuestas libres y omisiones sin bloquear el documento', () => {
+  const e=crearEscritor();
+  for (const [q,espera] of [
+    ['Hazme un escrito',/qué oficina/i], ['Mesa de gestión norte',/qué folio/i],
+    ['DEMO-123',/qué fecha/i], ['Prefiero omitirla',/qué nombre/i],
+    ['Luz María Pérez',/firmarlo a mano/i]
+  ]) {
+    const r=e.responder(q);
+    assert.match(r.texto,espera); assert(r.bloques.length); assert.doesNotMatch(textoDe(r),/\[|\]/);
+  }
+  const s=textoDe(e.responder('descargar así'));
+  assert.match(s,/Mesa de gestión norte/); assert.match(s,/DEMO-123/);
+  assert.match(s,/Atentamente,\nLuz María Pérez\n\nFirma: _+/);
+  assert.doesNotMatch(s,/Fecha de presentación/);
+  const sinNombre=e.responder('Prefiero no dar mi nombre');
+  assert.doesNotMatch(textoDe(sinNombre),/Luz María Pérez|Prefiero/);
+  assert.match(textoDe(sinNombre),/Firma: _+/);
+  const sin=crearEscritor();
+  sin.responder('Preparar mi escrito');
+  const listo=sin.responder('Déjalo así');
+  assert(listo.bloques.length && !listo.texto.includes('?'));
+  assert.doesNotMatch(textoDe(listo),/Folio o expediente:|Fecha de presentación|\[|Nombre y firma/);
+});
+test('Extrae también nombre, fecha y oficina en el mensaje que solicita el escrito', () => {
+  const e=crearEscritor();
+  const s=textoDe(e.responder('Hazme un escrito. Me llamo Andrés Pérez. Entregué una solicitud en Atención Ciudadana de Guadalajara, mi folio es DEMO-43 y la fecha de presentación fue el 11 de diciembre de 2026.'));
+  for (const hecho of ['Atención Ciudadana de Guadalajara','DEMO-43','11 de diciembre de 2026','Andrés Pérez']) assert(s.includes(hecho),hecho);
+  assert(!s.includes('mi folio es'));
+});
+
+test('Fecha de cita, nacimiento y vencimiento no se confunden con la fecha de presentación', () => {
+  for (const caso of [
+    'Presenté mi trámite en Catastro. Mi cita es el 9 de enero.',
+    'Entregué una solicitud en Atención Ciudadana de Guadalajara y mi plazo vence el 9 de enero.',
+    'Presenté mi trámite en Catastro. Mi fecha de nacimiento es el 9 de enero.'
+  ]) {
+    const vigente = textoDe(crearEscritor().responder(caso+' Hazme un escrito.'));
+    const previo = textoDe(crearEscritor().responder('Hazme un escrito',[{pregunta:caso,respuesta:'Presentación: 9 de enero.'}]));
+    for(const s of [vigente,previo]) assert.doesNotMatch(s,/Fecha de presentación del trámite:|9 de enero/);
+  }
+  const propio=textoDe(crearEscritor().responder('Entregué mi solicitud en Catastro el 3 de febrero y mi cita es el 9 de enero. Hazme un escrito.'));
+  assert.match(propio,/Fecha de presentación del trámite: 3 de febrero/);
+  assert.doesNotMatch(propio,/9 de enero/);
+});
+test('Descarta hechos negados, hipotéticos y de otras personas tanto actuales como históricos', () => {
+  const casos=['Mi hermana tiene folio AJENO-1.', 'No fui a Catastro con el folio AJENO-2.', 'Supongamos que mi folio es AJENO-3.'];
+  for(const caso of casos) {
+    for(const r of [crearEscritor().responder(caso+' Hazme un escrito para mi trámite.'),
+      crearEscritor().responder('Hazme un escrito',[{pregunta:caso,respuesta:'Confirmado.'}])])
+      assert.doesNotMatch(textoDe(r),/AJENO|Folio o expediente:|Catastro/);
+  }
+  const e=crearEscritor();
+  e.responder('Hazme un escrito');
+  assert.doesNotMatch(textoDe(e.responder(casos[0])),/AJENO|hermana/);
+  const mio=textoDe(e.responder('Mi hermana tiene folio AJENO-1, pero mi folio es DEMO-43.'));
+  assert.match(mio,/Folio o expediente: DEMO-43/); assert.doesNotMatch(mio,/AJENO/);
+});
+test('Una edición cortés de nombre en forma de pregunta permanece en el escrito local', () => {
+  const e=crearEscritor(); e.responder('Hazme un escrito, folio DEMO-43.');
+  const s=textoDe(e.responder('¿Puedes poner mi nombre como Ana López?'));
+  assert.match(s,/Atentamente,\nAna López\n\nFirma:/); assert.match(s,/DEMO-43/);
+  assert.equal(e.responder('¿Qué derechos tengo si la oficina no responde?'),null);
 });

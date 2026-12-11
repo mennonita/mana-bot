@@ -12,6 +12,7 @@ const buttons = document.querySelectorAll('[data-case]');
 const panel = document.querySelector('#conversation');
 const questionComposer = document.querySelector('#question-composer');
 const questionInput = document.querySelector('#question-input');
+const indicacionGeneral = questionInput.placeholder;
 const sendQuestionButton = document.querySelector('#send-question');
 const clearChatButton = document.querySelector('#clear-chat');
 const questionStatus = document.querySelector('#question-status');
@@ -365,6 +366,7 @@ function renderLocalResponse(response, references) {
     : response.flujo === 'aportar' ? 'Aporte en esta pantalla' : 'Respuesta en esta pantalla';
   appendPlainText(references.answerText, response.texto.trim());
   const blocks = normalizeDraftBlocks(response.bloques);
+  questionInput.placeholder = blocks ? 'Dime qué dato quieres agregar o corregir en tu escrito.' : indicacionGeneral;
   if (blocks) renderDraftPreview(references.answerText, blocks, references.turn);
   renderLocalOptions(references.answerText, response.opciones);
   questionStatus.textContent = 'Respuesta lista en esta pantalla.';
@@ -486,6 +488,7 @@ async function sendTurn(question, options = {}) {
   scrollQuestionTurnIntoView(references.turn);
 
   if (options.localOnly) {
+    questionInput.placeholder = indicacionGeneral;
     references.answerText.replaceChildren();
     references.answerText.classList.remove('is-pending');
     references.responseKind.textContent = 'Orientación jurídica';
@@ -498,12 +501,13 @@ async function sendTurn(question, options = {}) {
   routingTurn = true;
   setQuestionBusy(true);
   try {
-    const respuestaLocal = await (await cargarControlador()).responder(clean, successfulTurns.slice(-2));
+    const respuestaLocal = await (await cargarControlador()).responder(clean);
     if (epoch !== conversationEpoch) return;
     if (respuestaLocal) {
       renderLocalResponse(respuestaLocal, references);
       return;
     }
+    questionInput.placeholder = indicacionGeneral;
     if (clean.length > 650) {
       showLocalError(references, 'La orientación jurídica admite mensajes de hasta 650 caracteres. Recorta el texto y vuelve a enviarlo.');
       references.responseKind.textContent = 'Mensaje demasiado largo';
@@ -545,6 +549,7 @@ clearChatButton.addEventListener('click', () => {
   activeQuestionController = undefined;
   activeQuestionTimer = undefined;
   successfulTurns = [];
+  questionInput.placeholder = indicacionGeneral;
   draftRevision += 1;
   controladorLocal?.reiniciar();
   chatThread.replaceChildren();

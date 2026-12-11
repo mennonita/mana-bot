@@ -81,3 +81,30 @@ test('una emergencia evita ambos flujos locales aunque haya un escritor activo',
   assert.equal(escritos.llamadas.length, 1);
   assert.equal(aportes.llamadas.length, 0);
 });
+
+test('el escrito recibe los hechos del asunto aunque la consulta jurídica no terminara', async () => {
+  const recibidos = [];
+  const chat = crearConversacion({
+    crearEscritor: () => ({
+      responder(pregunta, historial) {
+        if (!pregunta.startsWith('Quiero un escrito')) return null;
+        recibidos.push(historial.map(turno => turno.pregunta));
+        return { texto: 'Borrador' };
+      }
+    }),
+    crearAportes: () => ({ responder: () => null })
+  });
+  const datos = ['Entregué mi trámite en Atención Ciudadana.', 'Mi folio es DEMO-42.', 'Lo presenté el 3 de diciembre.', 'Mi nombre es Ana López.'];
+  for (const dato of datos) assert.equal(await chat.responder(dato), null);
+  await chat.responder('Quiero un escrito de seguimiento.');
+  assert.deepEqual(recibidos[0], datos);
+
+  await chat.responder('Cambiando de tema, voy a consultar otro trámite.');
+  await chat.responder('Mi folio es OTRO-1.');
+  await chat.responder('Quiero un escrito de seguimiento.');
+  assert(!recibidos[1].some(pregunta => datos.includes(pregunta)));
+  assert(recibidos[1].includes('Mi folio es OTRO-1.'));
+  chat.reiniciar();
+  await chat.responder('Quiero un escrito de seguimiento.');
+  assert.deepEqual(recibidos[2], []);
+});

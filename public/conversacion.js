@@ -6,6 +6,8 @@ const PATRONES_EMERGENCIA = [
   /\b(?:llama(?:r)?|marca(?:r)?) al 911\b|\b911\b/
 ];
 
+const OTRO_TRAMITE = /\b(?:otro (?:tramite|expediente|escrito|asunto|caso)|nuev[oa] (?:tramite|escrito|expediente|caso|solicitud)|(?:es|sera) para otra persona)\b/;
+
 const CAMBIOS_EXPLICITOS = /\b(?:cambiando de tema|cambio de tema|otra pregunta|otra consulta|pasando a otro tema|dejando eso|ahora otra cosa)\b/;
 
 function detectarIntencion(texto) {
@@ -51,6 +53,8 @@ export function crearConversacion(dependencias = {}) {
   let aportesPromise = null;
   let flujoActivo = null;
   let generacion = 0;
+  // Solo texto de la persona, en memoria de esta pestaña, para el siguiente escrito.
+  let contextoTramite = [];
   const historiales = { escrito: [], aportar: [] };
 
   function cargarEscritor() {
@@ -87,6 +91,7 @@ export function crearConversacion(dependencias = {}) {
 
   function reiniciar() {
     generacion += 1;
+    contextoTramite = [];
     flujoActivo = null;
     historiales.escrito = [];
     historiales.aportar = [];
@@ -96,6 +101,7 @@ export function crearConversacion(dependencias = {}) {
   }
 
   function desactivar() {
+    contextoTramite = [];
     const anterior = flujoActivo;
     flujoActivo = null;
     if (anterior) {
@@ -105,12 +111,12 @@ export function crearConversacion(dependencias = {}) {
     }
   }
 
-  async function intentarFlujo(flujo, pregunta, historialLegal, inicio) {
+  async function intentarFlujo(flujo, pregunta, antecedentes, inicio) {
     try {
       const instancia = await obtenerInstancia(flujo);
       if (inicio !== generacion) return null;
       const contextoLocal = historiales[flujo].slice(-6);
-      const contextoLegal = flujo === 'escrito' && contextoLocal.length === 0 ? historialValido(historialLegal) : [];
+      const contextoLegal = flujo === 'escrito' && contextoLocal.length === 0 ? antecedentes : [];
       const respuesta = await instancia.responder(pregunta, [...contextoLegal, ...contextoLocal]);
       if (inicio !== generacion) return null;
       if (respuesta === null || respuesta === undefined) return null;
@@ -134,18 +140,7 @@ export function crearConversacion(dependencias = {}) {
     }
   }
 
-  async function responder(texto, historialLegal = []) {
-    if (typeof texto !== 'string' || !texto.trim()) return null;
-    const pregunta = texto.trim();
-    if (esEmergencia(pregunta)) {
-      desactivar();
-      return null;
-    }
-    if (esCambioDeTema(pregunta)) {
-      desactivar();
-      return null;
-    }
-
+  async function encaminar(pregunta, antecedentes) {
     const inicio = generacion;
     const explicito = detectarIntencion(pregunta);
     const flujoAnterior = flujoActivo;
@@ -155,11 +150,11 @@ export function crearConversacion(dependencias = {}) {
       if (explicito && explicito !== flujoAnterior) {
         flujoActivo = null;
         historiales[explicito] = [];
-        const promesa = explicito === 'escrito' ? escritorPromise : aportesPromise;
-        if (promesa) promesa.then(flow => flow?.reiniciar?.()).catch(() => {});
+        if (explicito === 'escrito') escritorPromise = null;
+        else aportesPromise = null;
       }
       try {
-        const respuesta = await intentarFlujo(flujo, pregunta, historialLegal, inicio);
+        const respuesta = await intentarFlujo(flujo, pregunta, antecedentes, inicio);
         if (respuesta) return respuesta;
         if (inicio !== generacion) return null;
         if (flujoActivo === flujo) flujoActivo = null;
@@ -178,7 +173,7 @@ export function crearConversacion(dependencias = {}) {
     // Sin un flujo activo ni una intención clara, cada módulo aplica sus propias
     // reglas de alcance antes de que el mensaje llegue a orientación jurídica.
     try {
-      const respuestaEscritor = await intentarFlujo('escrito', pregunta, historialLegal, inicio);
+      const respuestaEscritor = await intentarFlujo('escrito', pregunta, antecedentes, inicio);
       if (respuestaEscritor) return respuestaEscritor;
     } catch {
       // Un fallo del escritor sin intención explícita no bloquea otros temas.
@@ -191,6 +186,40 @@ export function crearConversacion(dependencias = {}) {
       // Un fallo de aportes sin intención explícita no bloquea otros temas.
     }
     return null;
+  }
+
+  async function responder(texto, historialLegal = []) {
+    if (typeof texto !== 'string' || !texto.trim()) return null;
+    const pregunta = texto.trim();
+    if (esEmergencia(pregunta)) {
+      desactivar();
+      return null;
+    }
+    const cambioTema = esCambioDeTema(pregunta);
+    const otroAsunto = cambioTema || OTRO_TRAMITE.test(normalizar(pregunta));
+    if (otroAsunto) desactivar();
+    const turno = { pregunta: pregunta.slice(0, 650), respuesta: '' };
+    if (cambioTema && !detectarIntencion(pregunta)) {
+      contextoTramite = [turno];
+      return null;
+    }
+    const anterior = flujoActivo;
+    const inicio = generacion;
+    const contexto = contextoTramite.length ? contextoTramite : historialValido(otroAsunto ? [] : historialLegal);
+    const respuesta = await encaminar(pregunta, contexto);
+    if (inicio !== generacion) return null;
+    if (respuesta || anterior) {
+      contextoTramite = [];
+    } else {
+      // La consulta puede aportar datos aunque la respuesta jurídica tarde o falle.
+      contextoTramite = [...contexto, turno].slice(-12);
+    }
+    if (!respuesta) {
+      // La próxima solicitud parte de los mensajes del asunto actual.
+      historiales.escrito = [];
+      escritorPromise = null;
+    }
+    return respuesta;
   }
 
   return { responder, reiniciar, desactivar };
