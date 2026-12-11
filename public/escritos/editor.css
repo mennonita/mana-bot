@@ -1,0 +1,24 @@
+.escritos-page { color: var(--ink); background: var(--paper); }
+.document-skip { position: fixed; top: 0; transform: translateY(-150%); background: var(--paper); padding: 12px; z-index: 8; }
+.document-skip:focus { transform: none; }
+.mesa { width: var(--ancho); margin: 0 auto; padding: 1.4rem 0 clamp(3rem, 7vw, 6.5rem); }
+.ruta-escrito { margin: 0 0 2.5rem; font-size: .9rem; color: var(--muted); }
+.mesa-layout { display: grid; grid-template-columns: minmax(0,.78fr) minmax(0,1.1fr); gap: clamp(2rem, 6vw, 6rem); align-items: start; }
+.instrucciones h1 { font: 480 clamp(2.7rem, 5.2vw, 4.75rem)/1.02 var(--display); letter-spacing: -.04em; margin: 0 0 1rem; }
+.instrucciones p { margin: .9rem 0; max-width: 48ch; color: var(--muted); }
+.instrucciones p.bajada { font-size: 1.25rem; color: var(--ink); }
+.asistida { display: inline-flex; align-items: center; min-height: 44px; color: var(--link); }
+.instrucciones small { display: block; max-width: 41ch; color: var(--muted); font-size: .88rem; line-height: 1.5; margin-top: .85rem; }
+.folio { border: 1px solid var(--line); background: #fff; color: var(--mana-ink); padding: clamp(1.15rem, 3vw, 2.5rem); }
+.folio-top { padding-bottom: 1rem; border-bottom: 1px solid var(--line); margin-bottom: 1.2rem; }
+.folio h2 { font: 520 2rem/1.1 var(--display); letter-spacing: -.03em; margin: 0; }
+.folio label { display: block; font-weight: 650; font-size: .9rem; margin: 1rem 0 .35rem; }
+.folio :is(input,textarea) { display: block; width: 100%; color: var(--mana-ink); background: white; border: 1px solid var(--edge); padding: .75rem; font: inherit; line-height: 1.5; border-radius: 0; caret-color: var(--mana-grape); }
+.folio textarea { resize: vertical; min-height: 16rem; }
+.folio :focus-visible { outline-color: var(--mana-grape); }
+.descargas { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1rem; }
+.descargas button { background: var(--mana-berry); color: white; border: 1px solid var(--mana-berry); min-height: 45px; padding: .6rem 1rem; }
+.descargas button+button { background: transparent; color: var(--mana-berry); }
+.descargas button:disabled { opacity: .65; cursor: progress; }
+.aviso-doc:not(:empty) { font-size: .9rem; margin-top: .7rem; }
+@media (max-width: 47rem) { .mesa-layout { grid-template-columns: minmax(0,1fr); } }

@@ -1,0 +1,44 @@
+.servicios { width: var(--ancho); margin: 0 auto; padding-block: clamp(2.5rem, 5.5vw, 5.75rem); }
+.servicios [hidden] { display: none !important; }
+.servicios :is(h1,h2,h3) { font-family: var(--display); color: inherit; line-height: 1.1; text-wrap: balance; }
+.servicios h1 { font-size: clamp(2.7rem, 5.6vw, 5rem); font-weight: 475; letter-spacing: -.04em; margin: 0 0 .3em; }
+.servicios h2 { font-size: clamp(1.7rem, 3vw, 2.65rem); font-weight: 520; letter-spacing: -.03em; margin: 0 0 .35em; }
+.servicios h3 { font-size: clamp(1.25rem, 1.8vw, 1.55rem); font-weight: 550; margin: .3em 0; }
+.servicios p { max-width: 65ch; line-height: 1.58; margin: .65em 0 1em; }
+.servicios a { color: var(--link); }
+.servicios .ubicacion { font-size: .9rem; color: var(--muted); margin: 0 0 1.5rem; }
+.servicios .bajada { max-width: 40ch; color: var(--muted); font-size: clamp(1.1rem, 1.7vw, 1.4rem); line-height: 1.45; }
+.ayuda-intro, .mesa { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: start; gap: clamp(2rem, 7vw, 7rem); }
+.llamada { padding: clamp(1.4rem, 3vw, 2.5rem); color: var(--mana-paper); background: var(--mana-berry); }
+.llamada h2 { font: 550 1.2rem/1.35 var(--sans); }
+.llamada .numero { display: flex; align-items: baseline; justify-content: space-between; font: 470 clamp(4.5rem, 8vw, 7rem)/1.1 var(--display); letter-spacing: -.04em; text-decoration: none; color: #fff; border-bottom: 1px solid var(--mana-rose); }
+.llamada .numero span { font-size: .42em; }
+.llamada p:last-child { margin-bottom: 0; }
+.directorio { margin-top: clamp(3rem, 6vw, 5rem); }
+.directorio article, .retiro { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: 2rem; align-items: center; border-top: 1px solid var(--line); padding: 1.5rem 0; }
+.directorio article>a { justify-self: end; }
+.directorio article p { margin-bottom: 0; color: var(--muted); }
+.advertencia, .formulario { background: var(--surface); padding: clamp(1.3rem, 3vw, 2.5rem); }
+.advertencia { margin-top: 2rem; }
+.advertencia h2 { font-size: 1.65rem; }
+.lectura { display: grid; grid-template-columns: minmax(0, .65fr) minmax(0,1.6fr); gap: clamp(2rem, 5vw, 5rem); margin-top: 2.5rem; }
+.lectura nav { display: grid; align-content: start; border-top: 1px solid var(--line); padding: .65rem 0; }
+.lectura nav a { padding-block: .65rem; }
+.lectura section { border-top: 1px solid var(--line); padding: 1.45rem 0 2rem; scroll-margin: 2rem; }
+.campos { display: grid; gap: 1rem; }
+.servicios label { display: grid; gap: .4rem; font-size: .95rem; font-weight: 550; }
+.servicios input, .servicios select { color-scheme: light; width: 100%; padding: .7rem; color: var(--ink); background: var(--paper); border: 1px solid var(--edge); border-radius: 2px; min-height: 46px; }
+.servicios button { min-height: 45px; padding: .65rem 1rem; font-weight: 600; }
+.servicios .accion { background: var(--action); color: var(--mana-paper); border: 1px solid var(--action); }
+.servicios .secundaria { background: transparent; color: var(--ink); border: 1px solid var(--edge); }
+.servicios form button { margin-top: 1.1rem; }
+.servicios button:disabled { opacity: .6; cursor: wait; }
+.formulario dt { margin-top: 1rem; color: var(--muted); }
+.formulario dd { margin: 0; font-size: 1.1rem; }
+.servicios [role="status"], .retiro strong { overflow-wrap: anywhere; }
+.retiro { align-items: start; margin-top: clamp(3rem, 7vw, 6rem); }
+@media (max-width: 45rem) {
+  .ayuda-intro, .mesa, .lectura, .directorio article, .retiro { grid-template-columns: minmax(0,1fr); gap: 1.3rem; }
+  .directorio article>a { justify-self: start; }
+  .lectura nav { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+}

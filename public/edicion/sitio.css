@@ -1,0 +1,78 @@
+@import url("/identidad/tokens.css");
+
+:root {
+  color-scheme: light;
+  --ink: var(--mana-ink);
+  --muted: #5b525a;
+  --link: var(--mana-grape);
+  --action: var(--mana-berry);
+  --action-hover: #7f3046;
+  --paper: var(--mana-paper);
+  --tint: var(--mana-rose);
+  --surface: white;
+  --soft: var(--mana-rose);
+  --line: #c9bac1;
+  --edge: #80717a;
+  --urgent: var(--mana-berry);
+  --sans: var(--mana-font-text);
+  --display: var(--mana-font-display);
+  --ancho: min(74rem, calc(100% - 2 * clamp(1rem, 5vw, 4.5rem)));
+  accent-color: var(--action);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 400 1rem/1.55 var(--sans); }
+img { max-width: 100%; }
+a { color: inherit; text-underline-offset: .2em; }
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+input, textarea { caret-color: var(--link); }
+::selection { background: var(--mana-mint); color: var(--mana-ink); }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+.wrap, .mb-bar, .mb-foot { width: var(--ancho); margin-inline: auto; }
+[data-cabecera], [data-pie] { position: relative; z-index: 4; background: var(--paper); color: var(--ink); font: 500 .95rem/1.35 var(--sans); }
+[data-cabecera] { border-bottom: 1px solid var(--line); }
+.mb-bar, .mb-foot { display: flex; align-items: center; gap: clamp(1rem, 3vw, 3rem); }
+.mb-bar { min-height: 5rem; }
+.mb-brand { color: inherit; display: inline-flex; flex-direction: column; align-items: flex-start; gap: .29rem; width: fit-content; text-decoration: none; }
+.mb-wide, .mb-tools, .mb-foot nav { display: flex; gap: clamp(.8rem, 2vw, 2rem); align-items: center; }
+.mb-wide { margin-left: auto; }
+.mb-wide a, .mb-help, .mb-menu, .mb-foot nav a { display: inline-flex; min-height: 44px; align-items: center; text-decoration: none; }
+.mb-wide a, .mb-foot nav a { font-weight: 600; }
+.mb-wide a:hover, .mb-wide a[aria-current], .mb-foot nav a:hover, .mb-help:hover { text-decoration: underline; text-underline-offset: .35em; }
+.mb-help { color: var(--urgent); gap: .45rem; font-weight: 700; white-space: nowrap; }
+.mb-help { padding-inline: .95rem; border: 1px solid currentColor; min-height: 44px; }
+.mb-help svg, .mb-menu svg { width: 18px; height: 18px; flex-shrink: 0; }
+.mb-menu { display: none; background: transparent; border: none; padding: 0; font-weight: 650; color: var(--ink); gap: .4rem; }
+.mb-skip { position: absolute; left: 1rem; top: -10rem; background: var(--paper); color: var(--ink); padding: 1rem; z-index: 5; }
+.mb-skip:focus { top: .25rem; }
+#mb-nav[hidden] { display: none; }
+#mb-nav { position: absolute; inset: 100% 0 auto; background: var(--paper); border-bottom: 1px solid var(--edge); padding: .5rem max(1rem, 5vw) 1rem; }
+#mb-nav a { display: block; border-top: 1px solid var(--line); padding: .85rem 0; text-decoration: none; }
+#mb-nav a[aria-current] { color: var(--link); text-decoration: underline; }
+[data-pie] { border-top: 1px solid var(--line); }
+.mb-foot { padding-block: 2.25rem; align-items: flex-start; justify-content: space-between; }
+.mb-foot nav { flex-wrap: wrap; column-gap: 1.2rem; row-gap: 0; font-size: .88rem; }
+@media (max-width: 58rem) {
+  .mb-wide { display: none; }
+  .mb-tools { margin-left: auto; gap: 1.25rem; }
+  .mb-menu { display: inline-flex; }
+  .mb-foot { flex-wrap: wrap; }
+  .mb-foot nav { order: 3; width: 100%; }
+}
+@media (max-width: 36rem) {
+  .mb-bar { min-height: 4.3rem; gap: .5rem; }
+  .mb-tools { gap: .85rem; font-size: .84rem; }
+  .mb-menu span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .mb-menu { min-width: 44px; justify-content: center; }
+  .mb-foot { gap: 1.1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+.mana-wordmark { display: inline-flex; gap: .11em; align-items: baseline; white-space: nowrap; font: 460 1.95rem/1 var(--display); letter-spacing: -.045em; }
+.mana-wordmark strong { font-weight: 780; }
+.mana-wordmark > span { font-size: .77em; }
+.mana-tilde { display: inline-block; position: relative; }
+.mana-tilde::before { content: ""; position: absolute; top: .12em; left: .07em; width: .45em; height: .14em; background: currentColor; clip-path: polygon(0 69%,21% 12%,42% 12%,66% 48%,83% 48%,100% 0,100% 43%,84% 96%,64% 96%,39% 60%,22% 60%,0 100%); }
+@media (forced-colors: active) { .mana-tilde::before { background: CanvasText; forced-color-adjust: none; } }

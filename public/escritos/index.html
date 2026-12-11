@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>Escritos · Maña Bot</title><meta name="description" content="Edita una solicitud de seguimiento o practica una demanda por despido. Descarga tu borrador en Word o PDF.">
+<link rel="icon" href="/identidad/avatar.svg"><link rel="stylesheet" href="/edicion/sitio.css"><link rel="stylesheet" href="/escritos/editor.css">
+<script defer src="/edicion/sitio.js"></script><script type="module" src="/escritos/editor.js"></script></head>
+<body class="escritos-page"><a class="document-skip" href="#contenido">Saltar al documento</a><header data-cabecera></header>
+<main id="contenido" class="mesa"><p class="ruta-escrito"><a href="/">Inicio</a> / Escritos</p>
+<div class="mesa-layout"><section class="instrucciones"><h1>Solicitud de seguimiento</h1>
+<p class="bajada">Para pedirle a una oficina que te informe cómo va un trámite que ya presentaste.</p>
+<p>Completa los espacios entre corchetes y ajusta la petición. Puedes trabajar aquí o pedirle al bot que te acompañe paso a paso.</p>
+<a class="asistida" href="/consulta/#escrito">Prepararla con Maña Bot <span aria-hidden="true">↗</span></a>
+<small>Lo que escribes en esta hoja se queda en esta pestaña. Descarga una copia antes de salir.</small>
+<p>¿Buscas una demanda por despido? <a class="asistida" href="/consulta/#demanda">Practica con datos ficticios</a>.</p>
+</section>
+<section class="folio" id="escrito" aria-labelledby="hoja"><div class="folio-top"><h2 id="hoja">Tu borrador</h2></div>
+<label for="asunto">Asunto</label><input id="asunto" maxlength="180" value="Solicitud de información sobre mi trámite">
+<label for="cuerpo">Texto del escrito</label><textarea id="cuerpo" rows="13" spellcheck="true">[Lugar y fecha]
+
+A la atención de [nombre de la oficina]:
+
+El día [fecha] presenté [nombre del trámite], con el folio [número, si lo tienes].
+
+Solicito información sobre el estado actual de mi trámite y los pasos que me corresponde seguir.
+
+Atentamente,
+[Nombre]</textarea>
+<div class="descargas"><button type="button" data-formato="docx">Descargar Word <span aria-hidden="true">↓</span></button><button type="button" data-formato="pdf">Descargar PDF <span aria-hidden="true">↓</span></button></div>
+<p class="aviso-doc" role="status" aria-live="polite"></p><noscript>Activa JavaScript para descargar el escrito o copia el texto en tu editor.</noscript></section></div>
+</main><footer data-pie></footer></body></html>

@@ -1,0 +1,49 @@
+.revista { padding-bottom: clamp(3rem, 7vw, 6rem); }
+.revista :is(h1,h2,h3,p,figure,ol) { margin: 0; }
+.revista :is(h1,h2,h3), .revista .serif { font-family: var(--display); font-weight: 500; line-height: 1.08; letter-spacing: -.032em; }
+.revista h1 { font-size: clamp(2.7rem, 5.9vw, 5.1rem); max-width: 16ch; text-wrap: balance; }
+.revista h2 { font-size: clamp(1.7rem, 3vw, 2.65rem); }
+.revista h3 { font-size: clamp(1.35rem, 2vw, 1.9rem); }
+.revista p { line-height: 1.58; max-width: 66ch; }
+.revista .sumario { color: var(--muted); font-size: clamp(1.07rem, 1.5vw, 1.3rem); max-width: 46ch; }
+.revista .migajas, .revista .materia, .revista .periodo { font: 500 .88rem/1.5 var(--sans); color: var(--muted); }
+.revista .migajas { padding: 1.3rem 0; }
+.portada-guias, .portada-proyecto, .titulo-articulo, .ruta-portada { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); align-items: center; gap: clamp(2rem, 6vw, 5rem); padding: clamp(1.8rem, 4vw, 4rem) 0; }
+.portada-guias p, .portada-proyecto p { margin-top: 1rem; }
+.revista .portada-guias { grid-template-columns: minmax(0, 1fr) minmax(9rem, .4fr); }
+.revista .portada-guias img { display: block; height: clamp(9rem, 17vw, 13rem); width: 100%; object-fit: contain; }
+.revista .portada-proyecto img { display: block; width: 100%; aspect-ratio: 1.65; object-fit: cover; }
+.revista figcaption { font-size: .83rem; margin-top: .6rem; color: var(--muted); }
+.revista .indice { border-top: 1px solid var(--edge); }
+.revista .entrada { display: grid; grid-template-columns: minmax(8rem,.45fr) minmax(0,1.55fr) 1rem; gap: 1.5rem; align-items: center; padding: clamp(1.2rem, 2.7vw, 2.4rem) 0; text-decoration: none; border-bottom: 1px solid var(--line); }
+.revista .entrada .serif { font-size: clamp(1.55rem, 2.8vw, 2.5rem); }
+.revista .entrada .salida { color: var(--link); }
+.revista .entrada:hover .serif, .revista .recurso:hover { color: var(--link); text-decoration: underline; }
+.revista .titulo-articulo, .revista .ruta-portada { border-bottom: 1px solid var(--line); }
+.revista .lectura { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(15rem, .75fr); gap: clamp(2rem, 6vw, 5.5rem); padding-top: 2.5rem; }
+.revista .pasos { display: grid; gap: 2rem; }
+.revista .pasos h2, .revista .recursos h2 { font-size: clamp(1.45rem, 2.4vw, 2rem); margin-bottom: .65rem; }
+.revista .pasos a, .revista .enlaces-proyecto a { color: var(--link); }
+.revista .recursos { align-self: start; background: var(--surface); padding: 1.5rem; }
+.revista .recurso, .revista .emergencia-guia { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 0; border-top: 1px solid var(--line); min-height: 44px; }
+.revista .metodo { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-top: 2.5rem; }
+.revista .metodo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; margin: 2rem 0 3rem; }
+.revista .metodo-grid section { padding-top: .9rem; border-top: 1px solid var(--line); }
+.revista .metodo-grid p { margin-top: .65rem; }
+.revista .enlaces-proyecto { display: flex; gap: .5rem 1.6rem; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 1rem; }
+.revista .enlaces-proyecto a, .revista summary { display: inline-flex; align-items: center; min-height: 44px; }
+.revista .etapas { list-style: none; padding: 0; }
+.revista .etapa { display: grid; grid-template-columns: .5fr 1fr 1.2fr; gap: 1.5rem; border-bottom: 1px solid var(--line); padding: 2rem 0; }
+.revista .etapa h2 { font-size: clamp(1.65rem, 2.6vw, 2.4rem); }
+.revista details { margin-top: .7rem; }
+.revista summary { display: list-item; cursor: pointer; color: var(--link); padding-block: .7rem; }
+@media (max-width: 47.5rem) {
+  .portada-guias, .portada-proyecto, .titulo-articulo, .ruta-portada, .revista .lectura, .revista .metodo-grid, .revista .etapa { grid-template-columns: minmax(0, 1fr); gap: 1.3rem; }
+  .revista .portada-guias { grid-template-columns: minmax(0,1fr) 5.5rem; gap: .65rem; }
+  .revista .portada-guias img { height: 8.5rem; }
+  .revista .entrada { grid-template-columns: minmax(0,1fr) 1.1rem; gap: .35rem .65rem; }
+  .revista .entrada .serif { grid-column: 1; }
+  .revista .entrada .salida { grid-area: 1 / 2 / 3 / 3; }
+}
+
+.revista .ruta-portada { padding-bottom: clamp(2rem, 4vw, 4rem); }

@@ -1,0 +1,60 @@
+.cuaderno {
+  --mana-bg: var(--paper);
+  --mana-text: var(--ink);
+  --mana-white: var(--surface);
+  --mana-text-muted: var(--muted);
+  --mana-line: var(--line);
+  --mana-control-line: var(--edge);
+  --mana-action: var(--action);
+  --mana-on-action: var(--mana-paper);
+  --mana-action-hover: var(--action-hover);
+  --mana-focus: var(--link);
+  --mana-sky: var(--tint);
+  --mana-radius: 3px;
+  --mana-error: #90283d;
+  color: var(--ink);
+  background: var(--paper);
+}
+.cuaderno main.consulta-wrap { width: var(--ancho); margin: 0 auto; padding: 1rem 0 clamp(3rem, 7vw, 6rem); }
+.cuaderno-rubro { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; font-size: .9rem; color: var(--muted); }
+.cuaderno-rubro .salida { margin-left: auto; min-height: 44px; display: inline-flex; align-items: center; color: var(--ink); }
+.cuaderno .consultation { grid-template-columns: minmax(0, 1.35fr) minmax(15rem, .75fr); gap: clamp(2.25rem, 7vw, 7rem); align-items: start; padding-top: clamp(1.8rem, 5vw, 4.5rem); }
+.cuaderno .editor { align-self: start; }
+.cuaderno .editor-title { margin-bottom: 1.25rem; font: 470 clamp(2.65rem, 5.3vw, 4.9rem)/1.03 var(--display); letter-spacing: -.04em; }
+.cuaderno #question-input { background: var(--surface); border: 1px solid var(--edge); padding: 1rem; min-height: 9rem; color: var(--ink); }
+.cuaderno .editor-actions { margin-top: 1.2rem; }
+.cuaderno .button-primary { color: var(--mana-on-action); background: var(--action); border-color: var(--action); min-width: 0; padding: .65rem 1.6rem; }
+.cuaderno .button-primary:hover { background: var(--action-hover); }
+.cuaderno .margen { padding: 1.3rem 0 0; border-top: 1px solid var(--edge); }
+.margen h2 { font: 520 1.6rem/1.2 var(--display); letter-spacing: -.025em; }
+.margen p { color: var(--muted); line-height: 1.55; margin: .65rem 0 1.25rem; }
+.casos button { display: block; width: 100%; min-height: 52px; padding: .65rem 0; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--ink); text-align: left; }
+.casos button:hover { color: var(--link); }
+.cuaderno .consultation:not([data-view="entry"]) .margen { display: none; }
+.cuaderno .consultation[data-view="thread"], .cuaderno .consultation[data-view="example"] { grid-template-columns: minmax(0, .68fr) minmax(0, 1.55fr); }
+.cuaderno .consultation[data-view="example"] .editor-title { font-size: 2.5rem; }
+.cuaderno .submitted { border-top: 1px solid var(--edge); }
+.cuaderno .submitted h2 { color: var(--muted); font: 550 .95rem/1.4 var(--sans); }
+.cuaderno #submitted-text { margin: .6rem 0; font: 460 clamp(1.4rem, 2.2vw, 2rem)/1.2 var(--display); }
+.cuaderno .consultation .conversation { background: var(--surface); padding: clamp(1.25rem, 3vw, 2.65rem); border: 1px solid var(--line); }
+.cuaderno .response-title, .cuaderno .conversation > article h2 { max-width: 34ch; font: 530 clamp(1.6rem, 2.9vw, 2.55rem)/1.14 var(--display); letter-spacing: -.03em; }
+.cuaderno .chat-answer, .cuaderno .conversation > article { font-size: 1.06rem; line-height: 1.65; }
+.cuaderno .chat-sources, .cuaderno #response-sources, .cuaderno .sources { margin-top: 1.5rem; padding: 1rem; background: var(--tint); border: 0; }
+.cuaderno .chat-question { border: 0; }
+.cuaderno .conversation a:not(.button) { color: var(--link); }
+.cuaderno .result-actions { margin-top: 1.25rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+.cuaderno .chat-option:hover, .cuaderno .draft-downloads button:hover { background: var(--tint); }
+@media (max-width: 47.5rem) {
+  .cuaderno .consultation, .cuaderno .consultation[data-view="thread"], .cuaderno .consultation[data-view="example"] { grid-template-columns: minmax(0, 1fr); gap: 1.7rem; }
+  .cuaderno .editor-actions .button { width: auto; }
+  .cuaderno .consultation[data-view="thread"] .submitted { display: block; }
+  .cuaderno .submitted .text-button { display: none; }
+  .cuaderno .consultation .conversation { padding: 1.1rem; }
+  .cuaderno-rubro { gap: .45rem; }
+}
+
+.cuaderno .consultation[data-view="thread"] .response-tools { justify-content: space-between; }
+.cuaderno .consultation .response-tools .section-label { display: inline-flex; align-items: center; gap: .5rem; }
+.cuaderno .response-tools .section-label::before { content: ""; display: block; width: 1.75rem; height: 1.75rem; background: url(/identidad/avatar.svg) center / contain no-repeat; }
+
+.cuaderno .turn-history { padding-top: .65rem; }

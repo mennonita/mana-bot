@@ -1,11 +1,1 @@
-<!doctype html>
-<html lang="es-MX">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Comparte una maña en el chat</title>
-<script>
-const destino = { '#aviso': './aviso.html', '#retiro': '/#retirar', '#borrar': '/#retirar' };
-location.replace(destino[location.hash] || '/#aportar');
-</script>
-<noscript><p><a href="/#aportar">Abrir el chat de aportaciones</a> · <a href="./aviso.html">Aviso de privacidad</a></p></noscript>
-</html>
+<!doctype html><html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Participa · Maña Bot</title><script>const rutas={'#aviso':'./aviso.html','#retiro':'/participa/#retirar','#retirar':'/participa/#retirar','#borrar':'/participa/#retirar'}; location.replace(rutas[location.hash] || '/participa/#aportar');</script><p><a href="/participa/#aportar">Abrir Participa</a> · <a href="/participa/#retirar">Retirar un aporte</a></p></html>

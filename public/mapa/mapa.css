@@ -1,0 +1,11 @@
+.mapa { padding-block: clamp(2.5rem, 5vw, 5rem); }
+.mapa h1 { margin: 0 0 .8rem; font: 470 clamp(2.6rem, 5.4vw, 4.8rem)/1.05 var(--display); letter-spacing: -.04em; }
+.trunk, .tree ul a { color: var(--link); }
+.tree, .tree ul { list-style: none; padding: 0; }
+.tree { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 clamp(2rem, 7vw, 6rem); margin: 2rem 0 0; }
+.tree>li { padding: 1.35rem 0 1.6rem; border-top: 1px solid var(--line); }
+.tree strong a { font: 520 clamp(1.55rem, 2.5vw, 2.1rem)/1.2 var(--display); text-underline-offset: .18em; text-decoration-thickness: 1px; }
+.tree p { max-width: 42ch; margin: .55rem 0; color: var(--muted); }
+.tree ul { margin-top: .4rem; }
+.tree ul a { display: inline-flex; min-height: 44px; align-items: center; }
+@media (max-width: 43rem) { .tree { grid-template-columns: 1fr; } }

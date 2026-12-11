@@ -2,110 +2,60 @@
 <html lang="es-MX">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#f7f5ec">
-  <meta name="description" content="Orientación jurídica gratuita con inteligencia artificial. Consulta información general y fuentes públicas, con ejemplos de Jalisco.">
-  <link rel="icon" href="./identidad/avatar.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./estilos.css">
-  <script defer src="./chat.js"></script>
+  <meta name="theme-color" content="#50376e">
+  <meta name="description" content="Orientación jurídica gratuita en México. Consulta tus derechos, encuentra guías de Jalisco y prepara un escrito.">
   <title>Maña Bot · Orientación jurídica gratuita</title>
+  <link rel="icon" href="/identidad/avatar.svg">
+  <link rel="stylesheet" href="/edicion/sitio.css">
+  <link rel="stylesheet" href="/edicion/portada.css">
+  <script defer src="/edicion/sitio.js"></script>
+  <script defer src="/edicion/portada.js"></script>
 </head>
-<body>
-  <header class="site-header">
-    <div class="bar">
-      <a class="brand" href="/" aria-label="Maña Bot, inicio">
-        <img src="./identidad/logo.svg" alt="Maña Bot" width="330" height="67">
-      </a>
-      <nav class="utilities" aria-label="Acciones del sitio">
-        <button id="account-open" type="button" aria-controls="chat-thread">Mi cuenta</button>
-        <input id="account-key-file" type="file" accept=".txt,text/plain" aria-label="Elegir archivo de acceso" hidden>
-        <button id="about" type="button">Proyecto</button>
-        <a class="exit" href="https://www.google.com.mx/" aria-label="Salir rápido" rel="noreferrer">Salir <span aria-hidden="true">↗</span></a>
+<body class="inicio">
+  <div class="escena">
+    <header data-cabecera></header>
+    <main id="principal">
+      <section class="escenario" aria-labelledby="titulo">
+        <div class="presentacion">
+          <p>Orientación jurídica gratuita en México.</p>
+          <h1 id="titulo"><span>Tus derechos,</span> sin palancas.</h1>
+        </div>
+        <figure class="protagonista"><img src="/edicion/hija.webp" width="760" height="1027" fetchpriority="high" alt="La hija de Familia Maña, con la carpeta bajo el brazo."></figure>
+        <aside class="guia-destacada">
+          <p>Encuentra qué hacer y a quién acudir en Jalisco.</p>
+          <a class="retrato" href="/guias/"><img src="/edicion/padre.webp" width="656" height="1015" alt="El padre de Familia Maña lee una carpeta."><span>Guías de Jalisco</span></a>
+        </aside>
+      </section>
+      <form id="entrada" class="entrada" action="/consulta/">
+        <label for="question-input">¿Qué pasó?</label>
+        <div class="compositor">
+          <textarea id="question-input" rows="1" maxlength="2000" required aria-describedby="aviso" placeholder="Escribe tu pregunta aquí"></textarea>
+          <button type="submit">Consultar</button>
+        </div>
+        <small id="aviso">Usa hasta 650 caracteres y evita nombres, teléfonos y domicilios. <span data-aviso-consulta>Para responder con IA, Maña Bot envía tu pregunta a OpenAI.</span> <a href="/privacidad/">Privacidad</a> · <a href="https://www.google.com.mx/" rel="noreferrer">Salir rápido</a></small>
+      </form>
+      <noscript><a href="/consulta/">Abrir Consultar</a></noscript>
+    </main>
+  </div>
+  <div class="wrap herramientas">
+    <section class="guias-inicio" aria-labelledby="guias">
+      <h2 id="guias"><a href="/guias/">Guías de Jalisco</a></h2>
+      <nav aria-labelledby="guias">
+        <a href="/guias/detencion/">Detuvieron a un familiar</a>
+        <a href="/guias/cobro-irregular/">Me piden dinero para dejarlo salir</a>
+        <a href="/guias/violencia-en-casa/">Mi pareja me amenaza</a>
       </nav>
-    </div>
-  </header>
-
-  <main id="principal">
-    <section id="preguntar" class="question-hero" aria-labelledby="page-title">
-      <div class="hero-copy">
-        <h1 id="page-title">Orientación jurídica gratuita para cualquier persona en México.</h1>
-        <p class="intro">Cuéntale a Maña Bot qué pasó. Su inteligencia artificial consulta fuentes oficiales para orientarte sobre tus derechos y dónde pedir ayuda.</p>
-      </div>
-
-      <section class="question-box" aria-labelledby="question-heading">
-        <h2 id="question-heading">Haz una consulta</h2>
-        <p class="privacy-note" id="question-privacy">Las consultas de orientación se envían a OpenAI. Usa datos ficticios y evita nombres, teléfonos y domicilios.</p>
-        <div id="question-composer" role="group" aria-label="Escribir una consulta">
-          <label for="question-input">Tu mensaje</label>
-          <textarea id="question-input" maxlength="2000" rows="4" aria-describedby="question-privacy composer-hint" placeholder="Describe brevemente lo que ocurrió o la información que buscas."></textarea>
-          <p class="composer-hint" id="composer-hint">Enter envía · Shift + Enter agrega un renglón</p>
-          <div class="question-actions">
-            <button id="send-question" class="question-primary" type="button">Consultar</button>
-            <button id="clear-chat" class="question-clear" type="button" aria-label="Borrar conversación" hidden>Borrar conversación</button>
-          </div>
-        </div>
-        <p id="question-status" role="status" aria-live="polite" aria-atomic="true"></p>
-      </section>
-
-      <section id="conversation" class="conversation" tabindex="-1" aria-label="Conversación" hidden>
-        <div class="topline"><strong>Maña Bot</strong><span id="conversation-label">Orientación en curso</span></div>
-        <div id="chat-thread" class="chat-thread" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversación de orientación" hidden></div>
-        <a id="continue-question" class="continue-question" href="#preguntar" hidden>Seguir preguntando ↑</a>
-      </section>
-
-      <section id="examples" class="examples" aria-labelledby="examples-heading">
-        <div class="section-heading">
-          <h2 id="examples-heading">Preguntas sobre Jalisco</h2>
-        </div>
-        <nav class="question-suggestions" aria-label="Preguntas sugeridas sobre Jalisco">
-          <button type="button" data-question>¿Dónde puedo saber si detuvieron a un familiar en Jalisco y pedir defensa gratuita?</button>
-          <button type="button" data-question>¿Cómo denuncio en Jalisco si una autoridad me pide dinero para liberar a alguien?</button>
-          <button type="button" data-question>¿Dónde puedo pedir ayuda en Jalisco si mi pareja me amenaza y controla mi dinero?</button>
-          <button type="button" data-question>¿Dónde consigo asesoría jurídica gratuita en Jalisco si me despidieron?</button>
-        </nav>
-      </section>
-
-      <section class="workflow-tools" aria-labelledby="workflow-heading">
-        <div class="section-heading">
-          <h2 id="workflow-heading">Preparar un documento</h2>
-        </div>
-        <nav class="workflow-links" aria-label="Herramientas para preparar documentos">
-          <a class="workflow-card" href="#demanda">
-            <span class="workflow-copy"><strong>Demanda laboral</strong><small>Borrador de práctica por despido, con datos ficticios</small></span>
-            <span class="workflow-arrow" aria-hidden="true">↗</span>
-          </a>
-          <a class="workflow-card" href="#escrito">
-            <span class="workflow-copy"><strong>Escrito para un trámite</strong><small>Prepara una solicitud para consultar su estado</small></span>
-            <span class="workflow-arrow" aria-hidden="true">↗</span>
-          </a>
-        </nav>
-      </section>
-
-      <section class="community" aria-labelledby="community-heading">
-        <h2 id="community-heading">Comparte una vía que pueda ayudar.</h2>
-        <nav class="community-links" aria-label="Participar en la comunidad">
-          <a href="#aportar">Compartir una maña <span aria-hidden="true">→</span></a>
-          <a href="#retirar">Retirar un aporte</a>
-        </nav>
-      </section>
     </section>
-  </main>
-
-  <footer class="site-footer">
-    <span>Información general · Consulta las fuentes de cada respuesta.</span>
-    <nav class="footer-help" aria-label="Ayuda y protección">
-      <a href="tel:911">Emergencia · 911</a>
-      <a href="https://difjalisco.gob.mx/quienes-somos/directorio/Procuradur%C3%ADa-de-Protecci%C3%B3n-de-Ni%C3%B1as%2C-Ni%C3%B1os-y-Adolescentes-del-Estado-de-Jalisco" rel="noreferrer">Protección de niñas, niños y adolescentes en Jalisco</a>
-    </nav>
-  </footer>
-
-  <dialog aria-labelledby="mission">
-    <div class="dialog-close"><button id="close-about" type="button" aria-label="Cerrar">×</button></div>
-    <h2 id="mission">Tus derechos, sin palancas.</h2>
-    <p>Queremos que cualquier persona en México pueda encontrar orientación jurídica gratuita. Maña Bot usa inteligencia artificial para consultar fuentes oficiales. Los primeros ejemplos son de Jalisco.</p>
-    <p>La orientación no sustituye la revisión de una persona profesional del derecho. No compartas datos de clientes ni información personal.</p>
-    <p>¿Ejerces el derecho? Comparte una barrera que conozcas, una vía legal para resolverla y su fuente. Cada aporte se revisa antes de incorporarlo.</p>
-  </dialog>
+    <section class="escrito-inicio" aria-labelledby="escrito-titulo">
+      <h2 id="escrito-titulo">Prepara un escrito</h2>
+      <nav aria-labelledby="escrito-titulo">
+        <p><a class="enlace-texto" href="/escritos/">Pedir el estado de un trámite</a></p>
+        <p><a class="enlace-texto" href="/consulta/#demanda">Practicar una demanda por despido</a></p>
+      </nav>
+    </section>
+  </div>
+  <footer data-pie></footer>
 </body>
 </html>

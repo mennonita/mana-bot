@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#faf7ef">
+  <meta name="description" content="Escribe tu pregunta jurídica, lee tu orientación y consulta las fuentes oficiales.">
+  <title>Consultar · Maña Bot</title>
+  <link rel="icon" href="/identidad/avatar.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/identidad/tokens.css">
+  <link rel="stylesheet" href="/consulta.css">
+  <link rel="stylesheet" href="/edicion/sitio.css">
+  <link rel="stylesheet" href="/consulta/cuaderno.css">
+  <script defer src="/edicion/sitio.js"></script>
+  <script defer src="/chat.js"></script>
+  <script defer src="/consulta/entrada.js"></script>
+</head>
+<body class="cuaderno">
+  <a class="skip" href="#contenido">Saltar a la consulta</a>
+  <header data-cabecera></header>
+
+  <main id="contenido" class="consulta-wrap">
+    <p class="cuaderno-rubro"><a href="/">Inicio</a> <span aria-hidden="true">/</span> Consultar <button type="button" class="text-button" id="account-open" aria-controls="chat-thread">Mi cuenta</button><input type="file" id="account-key-file" accept=".txt,text/plain" aria-label="Elegir archivo de acceso" hidden> <a class="salida" href="https://www.google.com.mx/" rel="noreferrer">Salir rápido <span aria-hidden="true">↗</span></a></p>
+    <div class="consultation" id="consultation" data-view="entry">
+      <section id="preguntar" class="editor" aria-labelledby="question-label">
+        <div id="question-composer" role="group" aria-labelledby="question-label">
+          <h1 class="editor-title"><label id="question-label" for="question-input">¿Qué pasó?</label></h1>
+          <textarea id="question-input" maxlength="2000" rows="4" aria-describedby="question-privacy" placeholder="Escribe aquí lo que necesitas saber…"></textarea>
+          <p class="field-error" id="question-error" hidden>Escribe tu pregunta para consultar.</p>
+          <p class="privacy-note" id="question-privacy">Para una pregunta jurídica, usa hasta 650 caracteres y omite datos personales. <span data-aviso-consulta>Si se usa IA, la pregunta se envía a OpenAI.</span> <a href="/privacidad/">Datos de la consulta</a></p>
+          <div class="editor-actions">
+            <button id="send-question" class="button button-primary" type="button">Enviar pregunta</button>
+          </div>
+        </div>
+      </section>
+      <p class="visually-hidden" id="question-status" role="status" aria-atomic="true"></p>
+      <noscript><p class="notice">Activa JavaScript para consultar. Los canales de <a href="/ayuda/">ayuda urgente</a> están disponibles.</p></noscript>
+
+      <aside class="submitted" id="submitted" aria-labelledby="submitted-label" hidden>
+        <h2 id="submitted-label">Tu pregunta</h2>
+        <p id="submitted-text"></p>
+        <button class="text-button" type="button" id="edit-question">Editar pregunta</button>
+      </aside>
+      <aside class="margen" aria-labelledby="preguntas-sugeridas">
+        <h2 id="preguntas-sugeridas">Preguntas sugeridas</h2>
+        <p>Elige una para iniciar tu consulta.</p>
+        <div class="casos">
+          <button type="button" data-question>¿Dónde puedo saber si detuvieron a un familiar en Jalisco y pedir defensa gratuita?</button>
+          <button type="button" data-question>¿Cómo denuncio en Jalisco si una autoridad me pide dinero para liberar a alguien?</button>
+          <button type="button" data-question>¿Dónde puedo pedir ayuda en Jalisco si mi pareja me amenaza y controla mi dinero?</button>
+          <button type="button" data-question>¿Dónde consigo asesoría jurídica gratuita en Jalisco si me despidieron?</button>
+        </div>
+      </aside>
+
+      <section id="conversation" class="conversation" tabindex="-1" aria-labelledby="conversation-label" hidden>
+        <div class="response-tools">
+          <p id="conversation-label" class="section-label">Orientación</p>
+          <button type="button" id="edit-mobile" class="text-button">Editar pregunta</button>
+        </div>
+        <div id="chat-thread" class="chat-thread" hidden>
+          <div id="current-turn"></div>
+          <details id="turn-history" class="turn-history" hidden>
+            <summary>Mensajes anteriores</summary>
+            <div id="previous-turns"></div>
+          </details>
+        </div>
+        <div class="result-actions">
+          <a id="continue-question" class="button button-secondary" href="#preguntar" hidden>Continuar consulta</a>
+          <button id="clear-chat" class="text-button" type="button" hidden>Borrar conversación</button>
+          <a href="/guias/" class="text-button">Leer una guía</a>
+        </div>
+      </section>
+    </div>
+
+    </main>
+
+  <footer data-pie></footer>
+</body>
+</html>

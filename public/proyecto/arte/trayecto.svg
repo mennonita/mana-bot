@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 1000" preserveAspectRatio="none" fill="none">
+  <path stroke="#50376E" stroke-width="5.2" stroke-linecap="round" vector-effect="non-scaling-stroke" d="
+    M 386 -21 C 394 18 169 4 207 100
+    C 227 137 117 165 211 187 S 528 184 506 237 S 466 268 490 300
+    C 522 343 589 370 489 388 S 142 388 170 445 S 227 467 207 500
+    C 175 543 131 571 220 588 S 531 585 519 639 S 464 673 490 700
+    C 528 742 581 767 490 788 S 142 788 170 843 S 229 866 207 900
+    C 174 949 222 977 284 984 S 364 997 349 1022"/>
+</svg>
