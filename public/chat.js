@@ -131,7 +131,7 @@ function createQuestionTurn(question) {
   responseKind.textContent = 'Orientación general';
   responseHeader.append(botLabel, responseKind);
 
-  const answerText = document.createElement('p');
+  const answerText = document.createElement('div');
   answerText.className = 'chat-answer is-pending';
   answerText.textContent = 'Buscando en fuentes oficiales…';
   const sourcePanel = document.createElement('section');
@@ -175,7 +175,7 @@ function normalizeResponseSources(sources) {
   });
 }
 
-function appendTextWithCitations(target, text, sources) {
+function appendCitationText(target, text, sources) {
   const citationPattern = /\[(\d+)\]/g;
   let cursor = 0;
   let match;
@@ -198,6 +198,15 @@ function appendTextWithCitations(target, text, sources) {
   target.append(document.createTextNode(text.slice(cursor)));
 }
 
+function appendTextWithCitations(target, text, sources) {
+  for (const block of text.split(/\r?\n[ \t]*\r?\n+/u)) {
+    if (!block.trim()) continue;
+    const paragraph = document.createElement('p');
+    appendCitationText(paragraph, block, sources);
+    target.append(paragraph);
+  }
+}
+
 async function requestQuestion(question, references) {
   if (activeQuestionController) return;
   const controller = new AbortController();
@@ -212,7 +221,7 @@ async function requestQuestion(question, references) {
   references.turnStatus.textContent = '';
   references.retry.hidden = true;
   setQuestionBusy(true);
-  questionStatus.textContent = 'Consultando fuentes oficiales. Puede tardar hasta 70 segundos.';
+  questionStatus.textContent = 'Consultando fuentes oficiales. Puede tardar hasta 90 segundos.';
 
   const historial = successfulTurns.slice(-2).map(turn => ({
     pregunta: turn.pregunta.slice(0, 650),
@@ -274,11 +283,11 @@ async function requestQuestion(question, references) {
         ? 'Hay muchas consultas en este momento. Espera ' + error.retryAfter + ' segundos y vuelve a intentarlo.'
         : 'Hay muchas consultas en este momento. Espera un momento y vuelve a intentarlo.';
     } else {
-      message = 'No pudimos completar la respuesta.';
+      message = 'No se pudo completar la respuesta.';
     }
-    references.turnStatus.textContent = message + ' Puedes reintentar esta pregunta o editarla.';
+    references.turnStatus.textContent = message + ' Puedes intentarlo de nuevo o editar la pregunta.';
     references.retry.hidden = false;
-    questionStatus.textContent = message + ' Puedes reintentar o escribir otra pregunta.';
+    questionStatus.textContent = message + ' Puedes intentarlo de nuevo o escribir otra pregunta.';
   } finally {
     clearTimeout(timer);
     if (activeQuestionController === controller) {
@@ -373,15 +382,15 @@ explain.addEventListener('click', async () => {
     if (!response.ok || response.status === 202) throw new Error();
     const answer = await response.json();
     if (pending === controller && answer.text && renderSources(answer.sources, caseId)) {
-      result.textContent = (answer.cached ? 'Explicación de IA guardada · ' : 'Explicación de IA generada ahora · ') + answer.text;
+      result.textContent = answer.text;
     } else if (pending === controller) {
       clearOutput();
-      result.textContent = 'No se encontraron las dos fuentes oficiales esperadas. Puedes consultar el ejemplo preparado y sus fuentes.';
+      result.textContent = 'No pude verificar las dos fuentes oficiales. Revisa el ejemplo preparado y sus fuentes.';
     }
   } catch {
     if (pending === controller) {
       clearOutput();
-      result.textContent = 'La IA o las fuentes no están disponibles. Puedes consultar el ejemplo preparado y sus fuentes.';
+      result.textContent = 'La explicación con IA o sus fuentes no están disponibles. Revisa el ejemplo preparado y sus fuentes.';
     }
   } finally {
     clearTimeout(timer);

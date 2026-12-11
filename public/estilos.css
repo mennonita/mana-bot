@@ -153,7 +153,10 @@ summary { font-weight: 650; color: var(--jade); }
   overflow-wrap: anywhere;
 }
 .chat-question strong { display: block; color: var(--jade); font-size: .78rem; margin-bottom: 3px; }
-.chat-question p, .chat-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-question p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-answer { min-width: 0; overflow-wrap: anywhere; }
+.chat-answer p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-answer p + p { margin-top: .75em; }
 .chat-response-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .chat-response-header strong { font-size: 1.02rem; }
 .chat-response-header span { color: var(--muted); font-size: .8rem; text-align: right; }
@@ -166,6 +169,7 @@ summary { font-weight: 650; color: var(--jade); }
 .retry-turn { margin-top: 8px; color: var(--jade); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .retry-turn:disabled { opacity: .6; }
 .continue-question { display: inline-block; margin-top: 16px; font-weight: 700; }
+#result { white-space: pre-line; }
 #response-sources { margin-top: 20px; border-top: 1px solid #e5ebe6; padding-top: 15px; }
 #response-sources h3 { font-size: .92rem; margin-bottom: 8px; }
 #sources-list { display: grid; gap: 8px; padding-left: 1.25rem; }
@@ -200,6 +204,8 @@ dialog h2 { font: 500 2.1rem/1.1 Georgia, serif; }
   .question-box { margin-top: 17px; }
   #conversation { scroll-margin-top: 82px; margin-top: 0; border-radius: 20px; padding: 18px; }
   article h2 { max-width: 95%; padding: 15px; }
+  .chat-answer p { max-width: 100%; }
+  .chat-answer p + p { margin-top: .65em; }
   footer { align-items: flex-start; flex-direction: column; gap: 6px; }
   header { position: sticky; top: 0; z-index: 1; background: var(--paper); }
 }
