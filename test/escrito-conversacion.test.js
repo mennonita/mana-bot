@@ -76,3 +76,10 @@ test('El seguimiento general no repite comandos ni datos en la petición despué
   assert.equal(peticion.split('MANA-2043').length,2);
   assert.match(peticion,/Quiero saber si falta el anexo/);
 });
+
+test('Distingue pedir ayuda con un escrito de preguntar qué documentos debe preparar la persona', () => {
+  const e = crearEscritor();
+  assert(e.responder('Necesito que me ayudes con un escrito').bloques);
+  assert.equal(e.responder('¿Qué datos debo preparar para mi solicitud de licencia?'),null);
+  assert.equal(e.responder('¿Cuáles son los documentos que debo preparar para mi solicitud?'),null);
+});
