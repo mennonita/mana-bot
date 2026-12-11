@@ -3,11 +3,22 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "dev": "wrangler dev",
     "test": "node --test",
-    "check": "wrangler deploy --dry-run"
+    "check": "wrangler deploy --dry-run",
+    "compilar:escrito": "node scripts/compilar-escrito.mjs"
   },
-  "devDependencies": { "wrangler": "4.136.1" }
+  "devDependencies": {
+    "esbuild": "0.28.1",
+    "fflate": "0.8.4",
+    "wrangler": "4.136.1"
+  },
+  "dependencies": {
+    "docx": "9.16.2",
+    "pdfmake": "0.3.16"
+  }
 }
