@@ -3,7 +3,7 @@ const plegar = s => s.replace(/[áéíóúüñ]/gi, c => c.normalize('NFD')[0]).
 const DOCUMENTO = /\b(?:es[ck]rit[oa]s?|ecsrito|escirto|esrito|oficio|carta|solicitud|peticion|borrador|documento)\b/;
 const SEGUIMIENTO = /\b(?:tramite|tramit[eé]s?|folio|expediente|seguimiento|estatus|estado de (?:mi|la) solicitud)\b/;
 const REDACTAR = /\b(?:redac?t\w*|redaktar\w*|escrib(?:ir|eme|ela|elo|e|as)|escriv\w*|prepar(?:a(?:r|me|s|lo|la)?|en|es)|genera\w*|elabor\w*|armame|hazme|hasme|hacerme|acerme|me (?:haces|armas)|crea(?:r|me|la|lo)?)\b/;
-const PEDIDO = /\b(?:quiero|quisiera|necesito|ocupo|ayudame|me ayudas|me puedes ayudar|echame la mano|apoyame|haz|has|hacer|armar)(?:\s+(?:con|a|para|un|una|el|la|mi|este|esta|favor|simple)){0,5}\s+(?:es[ck]rit[oa]|escirto|esrito|ecsrito|carta|oficio|solicitud|documento|borrador|peticion|demanda|amparo|denuncia|apelacion|querella|contrato)\b/;
+const PEDIDO = /\b(?:quiero|quisiera|necesito|ocupo|ayudame|me ayudas|me ayudes|me puedes ayudar|echame la mano|apoyame|haz|has|hacer|armar)(?:\s+(?:con|a|para|un|una|el|la|mi|este|esta|favor|simple)){0,5}\s+(?:es[ck]rit[oa]|escirto|esrito|ecsrito|carta|oficio|solicitud|documento|borrador|peticion|demanda|amparo|denuncia|apelacion|querella|contrato)\b/;
 const AJENO = /\b(?:demanda|amparo|divorcio|apelacion|denuncia|querella|contestacion de demanda|recurso de revision|contrato|poder notarial|renuncia|carta poder|carta de recomendacion|devolucion de (?:un |mi |el )?(?:deposito|dinero)|reembolso|despido injustificado|solicitar (?:la )?custodia|pension alimenticia|carta de renuncia)\b/;
 const URGENCIA = /\b(?:911|peligro (?:ahora|inmediato)|(?:me|nos|la|lo) (?:esta[n]? (?:golpeando|pegando|atacando|persiguiendo|amenazando)|(?:va|van) a matar|quiere[n]? matar)|amenaz\w* (?:de muerte|con (?:una? )?(?:arma|pistola|cuchillo))|(?:esta|estan) (?:golpeando|atacando|abusando de) (?:a )?(?:mi |una? |la |el )?(?:hij[oa]|nin[oa]|menor)|violencia (?:ahora|en este momento)|me quiero (?:morir|matar))\b/;
 const CANCELAR = /^(?:ya\s+)?(?:cancel[ae](?:r)?|olvida|borra|descarta|deten|salir|sal|alto|para|dejalo|basta|no quiero (?:seguir|continuar)|mejor no|ya no|no quiero (?:el escrito|el borrador)|deja (?:el escrito|el borrador))(?:\s+(?:todo|esto|el escrito|el borrador|la carta|de aqui|por favor|con el escrito|de redactar))*[.! ]*$/;
@@ -144,6 +144,11 @@ export function crearEscritor() {
       reiniciar();
       return {texto:'Dejé el borrador. Puedes hacer otra pregunta.'};
     }
+    // «Qué datos debo preparar para mi solicitud» pide orientación sobre requisitos.
+    // Una petición explícita posterior («redáctame un escrito») sí inicia el borrador.
+    const consultaRequisitos = /\b(?:que|cuales(?: son)?)\s+(?:los\s+)?(?:datos|documentos|requisitos|pasos)\b/.test(t) &&
+      !/\b(?:redactame|preparame|hazme|escribeme|me ayudas con (?:un|el) escrito)\b/.test(t);
+    if (consultaRequisitos && /^[¿\s]*(?:que|cuales)\b/.test(t)) { reiniciar(); return null; }
     const pide = ((DOCUMENTO.test(t) || AJENO.test(t)) && (REDACTAR.test(t) || PEDIDO.test(t))) || t === plegar(CONFIRMAR) ||
       /^(?:un |una )?(?:escrito|solicitud|carta|oficio) (?:de |para |sobre )/.test(t) ||
       /^(?:redacta(?:lo|la)|prepara(?:lo|la)|haz(?:lo|la))(?: por favor)?[.!]*$/.test(t) && (datos || historial.some(h => SEGUIMIENTO.test(plegar(h.pregunta || ''))));
