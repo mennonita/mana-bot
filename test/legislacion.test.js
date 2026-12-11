@@ -134,3 +134,22 @@ test('Cotejo opcional contra la captura íntegra del NAS en modo de solo lectura
     assert((await consulta(d1,'¿Tengo derecho al aguinaldo?')).some(p => p.articulo === '87' && p.fuente.url.endsWith('#page=25')));
   } finally { db.close(); }
 });
+
+test('Si se agota la cuota D1 entrega el artículo completo, sin consumir IA', async t => {
+  const proveedor = t.mock.method(globalThis, 'fetch', () => { throw new Error('No debe llamar a OpenAI'); });
+  const db = { prepare(sql) { return { bind() { return { async all() {
+    if (sql.includes('chat_cuota')) throw new Error("Your account has exceeded D1's free tier daily row write limit.");
+    return { results: [] };
+  } }; } }; } };
+  const env = { DB: db, LEYES: ejemplo(), CHAT_LIMIT: {limit:async()=>({success:true})},
+    OPENAI_API_KEY:'simulada', OPENAI_MODEL:'simulado' };
+  const request = new Request('https://demo.test/api/preguntas', {method:'POST',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({pregunta:'¿Qué dice el artículo 87 de la LFT?'})});
+  const r=await preguntas(request,env);
+  assert.equal(r.status,200);
+  const body=await r.json();
+  assert.equal(body.tipo,'orientacion');
+  assert.deepEqual(body.fuentes.map(f => f.url.split('#')[1]),['page=25','page=26']);
+  assert.match(body.texto,/excepción/);
+  assert.equal(proveedor.mock.callCount(),0);
+});

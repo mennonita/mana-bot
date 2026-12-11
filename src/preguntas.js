@@ -292,6 +292,21 @@ function aclararConFuentes(busquedas) {
       (fuentes.length === 1 ? 'la página oficial que consulté.' : 'las páginas oficiales que consulté.') + '\n\n' + refs };
 }
 
+function consultarSinGeneracion(input, fichas, paginas) {
+  const solicitado = normalizar(input.pregunta).match(/\bart(?:iculo|\.)\s*(\d{1,5})\b/);
+  const articulo = solicitado && paginas.filter(p => p.articulo === solicitado[1]);
+  if (articulo?.length && articulo.every(p => !p.parcial) &&
+      new Set(articulo.map(p => p.fuente.url.split('#')[0])).size === 1 &&
+      articulo.reduce((n, p) => n + p.fragmento.length, 0) < 1320) {
+    return {tipo:'orientacion', texto:'El artículo que pediste dice lo siguiente.\n\n' +
+      articulo.map((p,i) => p.fragmento + ' [' + (i+1) + ']').join('\n\n'), fuentes:articulo.map(p => p.fuente)};
+  }
+  const fuentes = [...new Map([...paginas.map(p => p.fuente), ...fichas.map(f => f.fuente)].map(f => [f.url,f])).values()].slice(0,2);
+  if (!fuentes.length) return aclaracion('FUENTE');
+  return {tipo:'aclaracion', texto:'Encontré estas fuentes oficiales relacionadas con tu pregunta. Puedes abrirlas mientras se restablece la explicación con IA.\n\n' +
+    fuentes.map((f,i) => f.titulo + ' [' + (i+1) + ']').join('\n\n'), fuentes};
+}
+
 async function generar(env, input, fichas, paginas) {
   const response = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
@@ -360,14 +375,24 @@ export async function preguntas(request, env) {
     const ip = request.headers.get('CF-Connecting-IP') || 'sin-ip';
     const limit = await env.CHAT_LIMIT.limit({ key: ip });
     if (!limit.success) return reply({ error: 'Has hecho varias preguntas seguidas. Vuelve a intentarlo en un minuto.' }, 429, { 'Retry-After': '60' });
-    const retry = await reservar(env.DB, Date.now());
+    let retry, soloLectura = false;
+    try { retry = await reservar(env.DB, Date.now()); }
+    catch (error) {
+      if (!/daily row write limit/i.test(String(error) + ' ' + String(error?.cause))) throw error;
+      soloLectura = true;
+    }
     if (retry) return reply({ error: retry > 60 ? 'Se alcanzó el límite diario del chat. Inténtalo cuando se renueve la cuota.' :
       'Hay muchas consultas en este momento. Inténtalo en un minuto.' }, 429, { 'Retry-After': String(retry) });
     const preguntas = [input.pregunta, ...input.historial.map(t => t.pregunta).reverse()];
     const [fichas, paginas] = await Promise.all([
       recuperar(env, input), recuperarPaginas(env.LEYES, input, consultaEnJalisco(preguntas)).catch(() => [])
     ]);
-    return responder(await generar(env, input, fichas, paginas));
+    if (soloLectura) return responder(consultarSinGeneracion(input, fichas, paginas));
+    try { return responder(await generar(env, input, fichas, paginas)); }
+    catch (error) {
+      if (!paginas.length) throw error;
+      return responder(consultarSinGeneracion(input, fichas, paginas));
+    }
   } catch {
     return unavailable();
   }
