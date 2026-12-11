@@ -19,24 +19,28 @@
     </div>
   </header>
   <main>
-    <section class="chooser" aria-label="Casos disponibles">
+    <section class="question-hero" aria-labelledby="page-title">
       <p class="eyebrow">Orientación jurídica gratuita</p>
-      <h1>¿Qué está <br>pasando<span>?</span></h1>
-      <p class="intro">Prueba un caso ficticio de Jalisco. Elige una situación para conocer tus opciones.</p>
-      <nav aria-label="Ejemplos">
-        <button data-case="detencion" aria-pressed="true">Detuvieron a un familiar</button>
-        <button data-case="cobro" aria-pressed="false">Me piden una mordida</button>
-        <button data-case="violencia" aria-pressed="false">Mi pareja me amenaza</button>
-      </nav>
-      <details class="infancia">
-        <summary>¿Hay una niña, niño o adolescente en riesgo?</summary>
-        <p>Si hay peligro inmediato, llama al <a href="tel:911">911</a> si puedes hacerlo con seguridad. Para orientación sobre maltrato infantil, contacta al DIF Jalisco al <a href="tel:+523330308200">33 3030 8200</a>, extensión 7114.</p>
-        <a href="https://difjalisco.gob.mx/quienes-somos/directorio/Procuradur%C3%ADa-de-Protecci%C3%B3n-de-Ni%C3%B1as%2C-Ni%C3%B1os-y-Adolescentes-del-Estado-de-Jalisco">Directorio del DIF Jalisco ↗</a>
-      </details>
-      <a class="contribution" href="https://mana-bot.fabricio-836.workers.dev/aportar/">Comparte una maña →</a>
+      <h1 id="page-title">¿Qué está <br>pasando<span>?</span></h1>
+      <p class="intro">Escribe tu pregunta para explorar tus opciones. También puedes probar un caso ficticio de Jalisco.</p>
+      <section id="preguntar" class="question-box" aria-labelledby="question-heading">
+        <h2 id="question-heading">¿En qué necesitas orientación?</h2>
+        <p class="privacy-note" id="question-privacy">Usa un ejemplo sin nombres ni datos personales. Tu pregunta y el contexto se envían a OpenAI.</p>
+        <form id="question-form">
+          <label for="question-input">Escribe tu pregunta</label>
+          <textarea id="question-input" name="pregunta" maxlength="650" rows="4" required aria-describedby="question-privacy"></textarea>
+          <div class="question-actions">
+            <button id="send-question" class="question-primary" type="submit">Enviar pregunta</button>
+            <button id="clear-chat" class="question-clear" type="button" aria-label="Borrar la conversación de esta pantalla">Borrar conversación local</button>
+          </div>
+        </form>
+        <p id="question-status" role="status" aria-live="polite" aria-atomic="true"></p>
+      </section>
     </section>
     <section id="conversation" tabindex="-1" aria-label="Conversación de ejemplo">
-      <div class="topline"><strong>Maña Bot</strong><span>Ejemplo preparado</span></div>
+      <div class="topline"><strong>Maña Bot</strong><span id="conversation-label">Ejemplo preparado</span></div>
+      <div id="chat-thread" class="chat-thread" aria-label="Conversación de orientación" hidden></div>
+      <a id="continue-question" class="continue-question" href="#preguntar" hidden>Seguir preguntando ↑</a>
       <article id="detencion">
         <h2>Se llevaron a mi hermano. No sabemos dónde está y no tenemos para un abogado.</h2>
         <p>Si desconocen su paradero, pueden <a href="https://consultasdetenciones.sspc.gob.mx/">consultar el Registro Nacional de Detenciones</a> y acudir de inmediato a la <a href="https://comisiondebusqueda.jalisco.gob.mx/">Comisión de Búsqueda de Jalisco</a>. Un registro sin resultados no descarta la detención.</p>
@@ -72,6 +76,21 @@
           <ul id="sources-list"></ul>
         </section>
       </div>
+    </section>
+    <section id="examples" class="examples" aria-labelledby="examples-heading">
+      <h2 id="examples-heading">O prueba un caso ficticio</h2>
+      <p class="examples-intro">Situaciones de ejemplo para explorar algunas opciones en Jalisco.</p>
+      <nav aria-label="Casos de ejemplo">
+        <button data-case="detencion" aria-pressed="true">Detuvieron a un familiar</button>
+        <button data-case="cobro" aria-pressed="false">Me piden una mordida</button>
+        <button data-case="violencia" aria-pressed="false">Mi pareja me amenaza</button>
+      </nav>
+      <details class="infancia">
+        <summary>¿Hay una niña, niño o adolescente en riesgo?</summary>
+        <p>Si hay peligro inmediato, llama al <a href="tel:911">911</a> si puedes hacerlo con seguridad. Para orientación sobre maltrato infantil, contacta al DIF Jalisco al <a href="tel:+523330308200">33 3030 8200</a>, extensión 7114.</p>
+        <a href="https://difjalisco.gob.mx/quienes-somos/directorio/Procuradur%C3%ADa-de-Protecci%C3%B3n-de-Ni%C3%B1as%2C-Ni%C3%B1os-y-Adolescentes-del-Estado-de-Jalisco">Directorio del DIF Jalisco ↗</a>
+      </details>
+      <a class="contribution" href="https://mana-bot.fabricio-836.workers.dev/aportar/">Comparte una maña →</a>
     </section>
   </main>
   <footer><span>Demo con casos ficticios · Información general</span><a href="tel:911">Emergencias · 911</a></footer>
