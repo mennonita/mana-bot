@@ -4,16 +4,15 @@ import { readFileSync } from 'node:fs';
 
 const pagina = ruta => readFileSync(new URL('../public/' + ruta, import.meta.url), 'utf8');
 
-test('La portada ofrece una sola pregunta y la transfiere a Consultar sin ponerla en la URL', () => {
+test('La portada abre el chat sobre el mismo documento y evita almacenar la pregunta para navegar', () => {
   const html = pagina('index.html');
-  assert.match(html, /<form\b[^>]*action="\/consulta\/"/);
-  const textarea = html.match(/<textarea\b[^>]*>/g);
-  assert.equal(textarea?.length, 1);
-  assert.match(textarea[0], /id="question-input"/);
-  assert.doesNotMatch(textarea[0], /\bname=/);
-  assert.doesNotMatch(html, /<(?:select|input)\b/i);
-  assert.match(pagina('edicion/portada.js'), /sessionStorage\.setItem\('mana-pregunta-entrada'/);
-  assert.match(pagina('consulta/entrada.js'), /sessionStorage\.removeItem\('mana-pregunta-entrada'/);
+  const controlador = pagina('edicion/portada.js');
+  assert.match(html, /<dialog id="panel-consulta" aria-labelledby="titulo-consulta">/);
+  assert.match(html, /<form id="question-composer">/);
+  assert.match(controlador, /dialogoInicio\.showModal\(\)/);
+  assert.match(controlador, /formularioChat\.requestSubmit\(\)/);
+  assert.doesNotMatch(controlador, /sessionStorage|localStorage|location\.assign/);
+  for (const campo of html.matchAll(/<textarea\b[^>]*>/g)) assert.doesNotMatch(campo[0], /\bname=/);
 });
 
 test('Los enlaces anteriores de aportes y escritos conservan sus destinos específicos', () => {

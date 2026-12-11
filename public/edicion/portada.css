@@ -82,3 +82,9 @@
   .escena .mb-help { padding-inline: .55rem; }
   .escena .mana-wordmark { font-size: 1.65rem; }
 }
+
+.fuentes-inicio { display: grid; grid-template-columns: minmax(12rem, .7fr) minmax(0, 1.6fr); gap: 1rem 3rem; color: var(--mana-paper); padding-block: clamp(1.5rem, 3vw, 2.5rem); border-bottom: 1px solid color-mix(in srgb, var(--mana-mint) 34%, var(--mana-ink)); }
+.fuentes-inicio h2 { margin: 0; font: 540 clamp(1.2rem, 2vw, 1.55rem)/1.2 var(--display); }
+.fuentes-inicio p { margin: 0; max-width: 66ch; }
+.fuentes-inicio a { color: var(--mana-mint); white-space: nowrap; }
+@media (max-width: 43rem) { .fuentes-inicio { grid-template-columns: 1fr; gap: .55rem; } }

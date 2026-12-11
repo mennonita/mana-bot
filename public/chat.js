@@ -45,6 +45,7 @@ const accountKeyFile = document.querySelector('#account-key-file');
 const questionSuggestions = document.querySelectorAll('button[data-question]');
 const panel = document.querySelector('#conversation');
 const consultation = document.querySelector('#consultation');
+const dialogo = consultation.closest('dialog');
 const editor = document.querySelector('#preguntar');
 const submitted = document.querySelector('#submitted');
 const submittedText = document.querySelector('#submitted-text');
@@ -89,17 +90,19 @@ function editQuestion() {
   showEditor(lastQuestion);
 }
 document.querySelector('#edit-question').addEventListener('click', editQuestion);
-document.querySelector('#edit-mobile').addEventListener('click', editQuestion);
+document.querySelector('#edit-mobile')?.addEventListener('click', editQuestion);
 
 function displayQuestion(question) {
   return question.replace(/[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}/gi, '[Folio]');
 }
 
 function showEditor(value) {
-  consultation.dataset.view = 'entry';
-  editor.hidden = false;
-  submitted.hidden = true;
-  panel.hidden = true;
+  if (!dialogo) {
+    consultation.dataset.view = 'entry';
+    editor.hidden = false;
+    submitted.hidden = true;
+    panel.hidden = true;
+  }
   questionInput.value = value;
   questionInput.focus();
   questionInput.setSelectionRange(value.length, value.length);
@@ -108,29 +111,43 @@ function showEditor(value) {
 function showQuestionChat(question) {
   const safeQuestion = displayQuestion(question);
   lastQuestion = safeQuestion === question ? question : '';
-  submittedText.textContent = safeQuestion;
   document.querySelector('#edit-question').hidden = false;
   consultation.dataset.view = 'thread';
-  editor.hidden = true;
-  submitted.hidden = false;
   panel.hidden = false;
-  conversationLabel.textContent = 'Consulta';
-  document.querySelector('#edit-mobile').hidden = false;
   chatThread.hidden = false;
-  continueQuestionLink.textContent = 'Continuar consulta';
-  continueQuestionLink.hidden = false;
+  if (dialogo) {
+    document.querySelector('#panel-espera').hidden = true;
+    const lectura = document.querySelector('#lectura-consulta');
+    lectura.scrollTop += currentTurn.getBoundingClientRect().top - lectura.getBoundingClientRect().top - 16;
+  } else {
+    submittedText.textContent = safeQuestion;
+    editor.hidden = true;
+    submitted.hidden = false;
+    conversationLabel.textContent = 'Consulta';
+    document.querySelector('#edit-mobile').hidden = false;
+    continueQuestionLink.textContent = 'Continuar consulta';
+    continueQuestionLink.hidden = false;
+  }
   clearChatButton.hidden = false;
 }
 
 function resetThreadView() {
   consultation.dataset.view = 'entry';
   editor.hidden = false;
-  submitted.hidden = true;
+  if (submitted) submitted.hidden = true;
+  if (dialogo) {
+    const espera = document.querySelector('#panel-espera');
+    espera.hidden = false;
+    if (questionComposer.hasAttribute('aria-busy')) {
+      espera.textContent = '¿Qué quieres consultar?';
+    }
+  }
   panel.hidden = true;
   clearChatButton.hidden = true;
 }
 
 function focusResponse(references) {
+  if (dialogo) return;
   const active = document.activeElement;
   if (consultation.dataset.view !== 'thread' || currentTurn.firstElementChild !== references.turn) return;
   if (active === document.body || active === panel || references.turn.contains(active)) {
@@ -143,7 +160,7 @@ function renderResponse(references, update) {
     if (!references.turn.isConnected) return;
     update();
   };
-  if (consultation.dataset.view !== 'thread' || reduceMotion.matches || !document.startViewTransition) {
+  if (dialogo || consultation.dataset.view !== 'thread' || reduceMotion.matches || !document.startViewTransition) {
     apply();
     focusResponse(references);
     return;
@@ -152,7 +169,7 @@ function renderResponse(references, update) {
   transition.updateCallbackDone.then(() => focusResponse(references), () => {});
 }
 
-continueQuestionLink.addEventListener('click', event => {
+continueQuestionLink?.addEventListener('click', event => {
   event.preventDefault();
   replacingQuestion = false;
   showEditor('');
@@ -215,7 +232,8 @@ function createQuestionTurn(question) {
   turn.append(user, response, turnStatus, retry);
   chatThread.hidden = false;
   if (currentTurn.firstElementChild) {
-    previousTurns.prepend(currentTurn.firstElementChild);
+    if (dialogo) previousTurns.append(currentTurn.firstElementChild);
+    else previousTurns.prepend(currentTurn.firstElementChild);
     turnHistory.hidden = false;
   }
   currentTurn.append(turn);
@@ -463,7 +481,7 @@ function renderLocalOptions(target, options, contexto = null) {
 
 function renderLocalResponse(response, references) {
   document.querySelector('#edit-question').hidden = true;
-  document.querySelector('#edit-mobile').hidden = true;
+  if (!dialogo) document.querySelector('#edit-mobile').hidden = true;
   references.answerText.replaceChildren();
   references.answerText.classList.remove('is-pending');
   references.responseKind.textContent = response.flujo === 'demanda' ? 'Expediente de práctica' : response.flujo === 'escrito'
@@ -506,7 +524,7 @@ function renderLocalResponse(response, references) {
     renderLocalOptions(references.answerText, accionesTramite?.menu(), 'accion');
   }
   questionStatus.textContent = 'Respuesta lista en esta pantalla.';
-  if (questionInput.value.trim() === references.turn.querySelector('.chat-question p')?.textContent) {
+  if (!dialogo && questionInput.value.trim() === references.turn.querySelector('.chat-question p')?.textContent) {
     questionInput.value = '';
   }
   focusResponse(references);
@@ -577,8 +595,8 @@ async function requestQuestion(question, references) {
       references.turnStatus.textContent = '';
     });
     successfulTurns.push({ pregunta: question, respuesta: texto.slice(0, 1600) });
-    if (consultation.dataset.view === 'thread' && questionInput.value.trim() === question) questionInput.value = '';
-    questionStatus.textContent = answer.tipo === 'aclaracion' ? 'Hace falta un dato para continuar.' : '';
+    if (!dialogo && consultation.dataset.view === 'thread' && questionInput.value.trim() === question) questionInput.value = '';
+    questionStatus.textContent = answer.tipo === 'aclaracion' ? 'Hace falta un dato para continuar.' : 'Respuesta lista en la conversación.';
   } catch (error) {
     if (activeQuestionController !== controller) return;
     references.answerText.textContent = '';
@@ -633,6 +651,7 @@ async function sendTurn(question, options = {}) {
     if (conLlave) questionStatus.textContent = 'Se retiró la llave del campo. Espera a que termine la respuesta para abrir Mi cuenta.';
     return;
   }
+  if (dialogo && questionInput.value.trim() === clean) questionInput.value = '';
   questionStatus.textContent = '';
   let epoch = conversationEpoch;
   let references;
@@ -808,7 +827,14 @@ function submitComposer() {
   sendTurn(question);
 }
 
-sendQuestionButton.addEventListener('click', submitComposer);
+if (questionComposer instanceof HTMLFormElement) {
+  questionComposer.addEventListener('submit', event => {
+    event.preventDefault();
+    submitComposer();
+  });
+} else {
+  sendQuestionButton.addEventListener('click', submitComposer);
+}
 for (const button of questionSuggestions) {
   button.addEventListener('click', () => sendTurn(button.textContent.trim()));
 }
@@ -849,15 +875,15 @@ function limpiarConversacion(cancelarCuenta = true, conservarDemanda = false) {
   turnHistory.hidden = true;
   turnHistory.open = false;
   lastQuestion = '';
-  submittedText.textContent = '';
+  if (submittedText) submittedText.textContent = '';
   replacingQuestion = false;
   chatThread.hidden = true;
-  continueQuestionLink.hidden = true;
+  if (continueQuestionLink) continueQuestionLink.hidden = true;
   questionInput.value = '';
   setQuestionBusy(false);
   resetThreadView();
   questionStatus.textContent = 'Conversación borrada de esta pantalla.';
-  questionInput.focus({ preventScroll: true });
+  if (!dialogo || dialogo.open) questionInput.focus({ preventScroll: true });
 }
 clearChatButton.addEventListener('click', () => limpiarConversacion());
 
@@ -888,6 +914,8 @@ function startLocationIntent() {
 }
 
 resetThreadView();
-window.addEventListener('hashchange', startLocationIntent);
-window.addEventListener('popstate', startLocationIntent);
-startLocationIntent();
+if (!dialogo) {
+  window.addEventListener('hashchange', startLocationIntent);
+  window.addEventListener('popstate', startLocationIntent);
+  startLocationIntent();
+}

@@ -2,7 +2,7 @@
 <html lang="es-MX">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#50376e">
   <meta name="description" content="Orientación jurídica gratuita en México. Consulta tus derechos, encuentra guías de Jalisco y prepara un escrito.">
@@ -10,6 +10,7 @@
   <link rel="icon" href="/identidad/avatar.svg">
   <link rel="stylesheet" href="/edicion/sitio.css">
   <link rel="stylesheet" href="/edicion/portada.css">
+  <link rel="stylesheet" href="/consulta/panel.css">
   <script defer src="/edicion/sitio.js"></script>
   <script defer src="/edicion/portada.js"></script>
 </head>
@@ -29,16 +30,21 @@
         </aside>
       </section>
       <form id="entrada" class="entrada" action="/consulta/">
-        <label for="question-input">¿Qué pasó?</label>
-        <div class="compositor">
-          <textarea id="question-input" rows="1" maxlength="2000" required aria-describedby="aviso" placeholder="Escribe tu pregunta aquí"></textarea>
+        <label for="pregunta-inicio">¿Qué pasó?</label>
+        <div class="compositor" id="entrada-inicial">
+          <textarea id="pregunta-inicio" rows="1" maxlength="2000" required aria-describedby="aviso" placeholder="Escribe tu pregunta aquí"></textarea>
           <button type="submit">Consultar</button>
         </div>
+        <button type="button" id="retomar-consulta" hidden>Continuar mi consulta <span aria-hidden="true">→</span></button>
         <small id="aviso">Usa hasta 650 caracteres y evita nombres, teléfonos y domicilios. <span data-aviso-consulta>Para responder con IA, Maña Bot envía tu pregunta a OpenAI.</span> <a href="/privacidad/">Privacidad</a> · <a href="https://www.google.com.mx/" rel="noreferrer">Salir rápido</a></small>
       </form>
       <noscript><a href="/consulta/">Abrir Consultar</a></noscript>
     </main>
   </div>
+  <section class="wrap fuentes-inicio" aria-labelledby="titulo-fuentes">
+    <h2 id="titulo-fuentes">¿De dónde sale la respuesta?</h2>
+    <p>El demo usa RAG para buscar tu tema en leyes federales, legislación de Jalisco y fichas de instituciones públicas. Puedes abrir las citas para revisar el texto original. <a href="/proyecto/#fuentes">Cómo funciona</a></p>
+  </section>
   <div class="wrap herramientas">
     <section class="guias-inicio" aria-labelledby="guias">
       <h2 id="guias"><a href="/guias/">Guías de Jalisco</a></h2>
@@ -56,6 +62,43 @@
       </nav>
     </section>
   </div>
+  <dialog id="panel-consulta" aria-labelledby="titulo-consulta">
+    <div class="panel-marco" id="consultation" data-view="entry">
+      <header class="panel-cabecera">
+        <span class="panel-retrato" aria-hidden="true"><img src="/edicion/hija.webp" alt=""></span>
+        <div><h2 id="titulo-consulta" tabindex="-1" autofocus>Consulta con Maña Bot</h2><p>Orientación jurídica</p></div>
+        <button type="button" id="cerrar-consulta" aria-label="Cerrar consulta y volver al inicio"><span aria-hidden="true">×</span></button>
+      </header>
+      <div class="panel-lectura" id="lectura-consulta">
+        <p id="panel-espera" role="status">¿Qué quieres consultar?</p>
+        <section id="conversation" aria-label="Conversación" hidden>
+          <div id="chat-thread" hidden>
+            <div id="turn-history" hidden><div id="previous-turns"></div></div>
+            <div id="current-turn"></div>
+          </div>
+          <div class="panel-acciones">
+            <button type="button" id="edit-question" hidden>Editar pregunta</button>
+            <button type="button" id="clear-chat" hidden>Borrar conversación</button>
+          </div>
+        </section>
+      </div>
+      <div id="preguntar" class="panel-pie">
+        <form id="question-composer">
+          <label class="solo-lectores" for="question-input">Tu mensaje</label>
+          <textarea id="question-input" rows="1" maxlength="2000" aria-describedby="question-privacy" placeholder="Escribe tu mensaje…"></textarea>
+          <button type="submit" id="send-question" aria-label="Enviar mensaje"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+        </form>
+        <p id="question-error" hidden>Escribe una pregunta antes de enviar.</p>
+        <div class="panel-notas">
+          <p id="question-privacy">La consulta con IA se envía a OpenAI. Omite datos personales. <a href="/privacidad/" target="_blank" rel="noreferrer">Privacidad</a></p>
+          <button id="account-open" type="button">Mi cuenta</button>
+          <a href="https://www.google.com.mx/" rel="noreferrer">Salir rápido</a>
+        </div>
+        <input type="file" id="account-key-file" accept=".txt,text/plain" aria-label="Archivo de acceso" hidden>
+        <p id="question-status" class="solo-lectores" role="status" aria-atomic="true"></p>
+      </div>
+    </div>
+  </dialog>
   <footer data-pie></footer>
 </body>
 </html>
