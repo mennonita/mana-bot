@@ -577,13 +577,17 @@ async function requestQuestion(question, references) {
     if (!texto || !['orientacion', 'aclaracion'].includes(answer?.tipo)) throw new Error('invalid-response');
     if (activeQuestionController !== controller) return;
 
-    const sources = normalizeResponseSources(answer.fuentes);
+    const reformular = answer.tipo === 'aclaracion' &&
+      (answer.motivo === 'entrada_invalida' || answer.motivo === 'fuera_de_tema');
+    const sources = reformular ? [] : normalizeResponseSources(answer.fuentes);
     renderResponse(references, () => {
       references.answerText.replaceChildren();
       references.answerText.classList.remove('is-pending');
       appendTextWithCitations(references.answerText, texto, sources);
       const firstParagraph = references.answerText.firstElementChild;
-      if (firstParagraph && firstParagraph.textContent.trim().length <= 125) {
+      if (reformular) {
+        references.responseKind.textContent = answer.motivo === 'fuera_de_tema' ? 'Consultas sobre tus derechos' : 'Cuéntame qué pasó';
+      } else if (firstParagraph && firstParagraph.textContent.trim().length <= 125) {
         references.responseKind.replaceChildren(...firstParagraph.childNodes);
         firstParagraph.remove();
       } else {
@@ -594,9 +598,10 @@ async function requestQuestion(question, references) {
       references.sourcePanel.hidden = !sources.some(Boolean);
       references.turnStatus.textContent = '';
     });
-    successfulTurns.push({ pregunta: question, respuesta: texto.slice(0, 1600) });
+    if (!reformular) successfulTurns.push({ pregunta: question, respuesta: texto.slice(0, 1600) });
     if (!dialogo && consultation.dataset.view === 'thread' && questionInput.value.trim() === question) questionInput.value = '';
-    questionStatus.textContent = answer.tipo === 'aclaracion' ? 'Hace falta un dato para continuar.' : 'Respuesta lista en la conversación.';
+    if (reformular) questionStatus.textContent = 'Puedes reformular tu consulta.';
+    else questionStatus.textContent = answer.tipo === 'aclaracion' ? 'Hace falta un dato para continuar.' : 'Respuesta lista en la conversación.';
   } catch (error) {
     if (activeQuestionController !== controller) return;
     references.answerText.textContent = '';
