@@ -145,3 +145,13 @@ test('reiniciar borra el flujo y evita enviar datos pendientes', async () => {
   assert.equal(mock.llamadas.length, 0);
   assert.match((await aportes.responder('Quiero retirar una aportación')).texto, /folio UUID/u);
 });
+
+test('acepta la orden de retiro con el folio en el mismo mensaje', async () => {
+  const mock = crearMock();
+  const aportes = crearAportes({ fetchImpl: mock.fetchImpl });
+  const res = await aportes.responder('Quiero retirar mi aportación con folio ' + FOLIO);
+  assert.match(res.texto, /confirmas/i);
+  assert.equal(mock.llamadas.length, 0);
+  await aportes.responder('Sí, retirar mi aporte');
+  assert.equal(mock.llamadas.length, 1);
+});

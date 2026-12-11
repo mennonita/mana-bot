@@ -312,6 +312,13 @@ export function crearAportes(dependencias = {}) {
       return mensaje('Para retirar la aportación, confirma con “Sí, retirar mi aporte”. También puedes escribir “Cancelar”.');
     }
 
+    const pedirRetiro = /^(?:por favor[, ]+)?(?:(?:quiero|necesito|puedes|podrias)\s+)?(?:retira(?:r)?|borra(?:r)?|elimina(?:r)?)\s+(?:(?:mi|la|el|un|una)\s+)?(?:aportacion|aporte|mana)\b/.test(normalizado);
+    if (pedirRetiro) {
+      estado.flujo = 'withdraw-code';
+      if (!original.match(/[0-9a-f]{8}-[0-9a-f-]{27}/i)) {
+        return mensaje('Comparte el folio UUID de confirmación. Te pediré confirmación antes de retirarla.');
+      }
+    }
     if (estado.flujo === 'withdraw-code') {
       const folio = original.match(/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/iu)?.[0];
       if (!folio || !uuidV4.test(folio)) {
@@ -322,12 +329,6 @@ export function crearAportes(dependencias = {}) {
       estado.folio = folio.toLowerCase();
       estado.flujo = 'withdraw-confirm';
       return mensaje('Encontré el folio. ¿Confirmas que retire la aportación asociada? Escribe “Sí, retirar mi aporte”.', ['Sí, retirar mi aporte', 'Cancelar']);
-    }
-
-    const iniciarRetiro = /\bquiero (?:retirar|borrar|eliminar) (?:una )?aportaci[oó]n\b/iu.test(original);
-    if (iniciarRetiro) {
-      estado.flujo = 'withdraw-code';
-      return mensaje('Claro. Comparte solo el folio UUID de confirmación. Después te pediré confirmar el retiro.');
     }
 
     const iniciarAporte = /\bquiero (?:compartir|aportar|proponer) (?:una )?ma[nñ]a\b/iu.test(original) ||
