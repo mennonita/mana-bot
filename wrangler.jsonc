@@ -39,5 +39,16 @@
       "database_name": "mana-bot-leyes-20261211",
       "database_id": "a38ed1c9-1e1f-4cda-9787-3bef02efda57"
     }
-  ]
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "APORTES_KV",
+      "id": "2697ea292a204683ba741c291194d6f2"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "8 0 * * *"
+    ]
+  }
 }

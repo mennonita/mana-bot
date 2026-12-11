@@ -26,7 +26,7 @@ La página incluye un acceso directo a la [Procuraduría de Protección de Niña
 
 ## Participa con una maña
 
-Abre el [chat de aportaciones](https://mana-bot-mx.pages.dev/#aportar) y cuenta una barrera y una vía legal para atenderla, sin nombres ni datos de expedientes. El bot identifica las categorías, aclara lo necesario y muestra qué se guardará. Al confirmar, envía únicamente estado, materia, barrera, alternativa y un folio a la cola privada de revisión. Con el folio puedes pedir el retiro en el mismo chat. En el escenario puedes proyectar el [QR de aportaciones](docs/qr-aportes.png).
+Abre el [chat de aportaciones](https://mana-bot-mx.pages.dev/#aportar) y cuenta una barrera y una vía legal para atenderla, sin nombres ni datos de expedientes. El bot identifica las categorías, aclara lo necesario y muestra qué se guardará. Al confirmar, envía únicamente estado, materia, barrera, alternativa y un folio a la cola privada de revisión. Con el folio puedes pedir el retiro en el mismo chat. Los aportes nuevos se conservan en un espacio privado de Workers KV. Si la base anterior alcanza su cuota de escritura, el chat informa que el retiro de un aporte anterior está pendiente y el Worker reintenta el borrado después del reinicio diario de la cuota. En el escenario puedes proyectar el [QR de aportaciones](docs/qr-aportes.png).
 
 ## Consulta una ley y abre la página citada
 
