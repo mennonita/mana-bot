@@ -222,5 +222,17 @@ export function crearConversacion(dependencias = {}) {
     return respuesta;
   }
 
-  return { responder, reiniciar, desactivar };
+  async function retomarTramite(tramite) {
+    desactivar();
+    const inicio = generacion;
+    const instancia = await cargarEscritor();
+    if (inicio !== generacion) return null;
+    const respuesta = instancia.retomar(tramite);
+    if (!respuesta) return null;
+    flujoActivo = 'escrito';
+    historiales.escrito = [];
+    return { ...respuesta, flujo: 'escrito', opciones: ['Cambiar a orientación jurídica'] };
+  }
+
+  return { responder, reiniciar, desactivar, retomarTramite };
 }

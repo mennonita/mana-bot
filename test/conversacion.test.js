@@ -108,3 +108,17 @@ test('el escrito recibe los hechos del asunto aunque la consulta jurídica no te
   await chat.responder('Quiero un escrito de seguimiento.');
   assert.deepEqual(recibidos[2], []);
 });
+
+test('retomar un trámite restablece solo los campos aprobados y permite corregirlos', async () => {
+  const chat = crearConversacion({ obtenerNombre: () => 'Luz Prueba' });
+  await chat.responder('Haz un escrito para mi trámite en Catastro, con folio OTRO-4.');
+  const r = await chat.retomarTramite({ oficina:'Atención Ciudadana',folio:'DEMO-43',fecha:'3 de diciembre',nombre:'Intruso',peticion:'Otro asunto privado' });
+  assert.deepEqual(r.datosTramite, {oficina:'Atención Ciudadana',folio:'DEMO-43',fecha:'3 de diciembre'});
+  assert.equal(r.nombreEscrito,'Luz Prueba');
+  assert.doesNotMatch(JSON.stringify(r.bloques),/Intruso|OTRO-4|Otro asunto privado/);
+  const editado=await chat.responder('Cambia el folio a DEMO-44.');
+  assert.equal(editado.datosTramite.folio,'DEMO-44');
+  chat.reiniciar();
+  const distinto=await chat.responder('Hazme un escrito para mi nuevo trámite.');
+  assert.deepEqual(distinto.datosTramite,{});
+});

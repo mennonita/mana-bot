@@ -192,7 +192,13 @@ export function crearEscritor({ obtenerNombre = () => '' } = {}) {
   let permitePerfil = true;
   let usandoNombreDeCuenta = false;
   const esParaOtraPersona = /\b(?:para|de|a nombre de|en (?:nombre|representacion) de) (?:otra persona|(?:mi|un|una) (?:herman[oa]|madre|padre|mama|papa|hij[oa]|pareja|amig[oa]|cliente|abuel[oa]|vecin[oa]))\b/;
-  const borrador = () => ({ bloques: escrito(datos), nombreEscrito: datos.nombre || '' });
+  const camposTramite = ['oficina','folio','fecha'];
+  const datosTramite = origen => Object.fromEntries(camposTramite
+    .filter(campo => typeof origen?.[campo] === 'string' && origen[campo].trim())
+    .map(campo => [campo, origen[campo].trim()]));
+  const borrador = () => ({
+    bloques: escrito(datos), nombreEscrito: datos.nombre || '', datosTramite: datosTramite(datos)
+  });
   const preguntas = {
     oficina:'¿En qué oficina entregaste tu solicitud?',
     folio:'¿Qué folio o número de expediente te dieron?',
@@ -279,5 +285,12 @@ export function crearEscritor({ obtenerNombre = () => '' } = {}) {
     return {texto: falta ? inicio + ' ' + preguntas[falta] + ' Puedes decir «omitir» o descargarlo así.' :
       inicio + ' Puedes descargarlo en Word o PDF y firmarlo a mano.', ...borrador()};
   }
-  return {responder,reiniciar};
+  function retomar(tramite) {
+    const guardado = datosTramite(tramite);
+    if (!Object.keys(guardado).length) return null;
+    reiniciar();
+    datos = guardado;
+    return responder(CONFIRMAR);
+  }
+  return {responder,reiniciar,retomar};
 }
