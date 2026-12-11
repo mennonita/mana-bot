@@ -1,87 +1,143 @@
 # Maña Bot
 
-**Orientación jurídica gratuita para cualquier persona que necesite ayuda legal en México.**
+**Orientación jurídica gratuita en México para entender qué puedes hacer y dónde pedir ayuda.**
 
-¿Qué puedes pedir, dónde te ayudan gratis y qué otra vía existe si te cierran la puerta? Maña Bot nace para quien enfrenta el sistema de justicia sin dinero, poder o contactos. Llamamos *mañas* a las trabas y abusos que la gente encuentra en la práctica. Buscamos documentar cómo reconocerlos y qué opciones legales tiene una persona para responder.
+[**Probar la demo**](https://mañabot.org) · [**Participar**](https://mañabot.org/participa/) · [**Código fuente**](https://github.com/mennonita/mana-bot)
 
-## Prueba la demo del hackatón
+[![Portada del video «Más maña que fuerza». Haz clic para ver el video completo.](docs/video/portada.jpg)](https://github.com/mennonita/mana-bot/releases/download/demo-hackaton/video-explicativo.mp4)
 
-Abre la [demo pública de Maña Bot](https://mana-bot-mx.pages.dev/). Escribe tu consulta con datos ficticios o toca una de las preguntas sugeridas sobre Jalisco. Ambas opciones envían la pregunta al mismo chat. Cuando llegue la respuesta puedes abrir sus fuentes oficiales o continuar la conversación. Para usar el chat necesitas conexión a internet.
+**[Ver el video explicativo «Más maña que fuerza» (3 min)](https://github.com/mennonita/mana-bot/releases/download/demo-hackaton/video-explicativo.mp4)** · [Leer el guion](docs/video/guion.md)
 
-Algunas fuentes del proyecto para estos temas:
+Cuando faltan dinero o contactos, hasta saber qué pedir en una ventanilla puede ser difícil. Maña Bot explica qué puedes pedir, dónde buscar ayuda gratuita y en qué fuente oficial se apoya cada orientación. El piloto combina información federal y de Jalisco. Es orientación general: no representa a nadie ni lleva un caso ante una autoridad. Si hay peligro inmediato, llama al **911** cuando sea seguro.
 
-| Situación | Orientación y fuentes |
+## Prueba la demo
+
+1. Abre la [consulta con Maña Bot](https://mañabot.org/consulta/).
+2. Pregunta, por ejemplo: **«¿Qué dice el artículo 87 de la Ley Federal del Trabajo sobre el aguinaldo?»**
+3. Abre las citas para revisar la página o el portal oficial. Puedes hacer una pregunta de seguimiento.
+4. En [Participa](https://mañabot.org/participa/), comparte una barrera y una alternativa que valga la pena investigar. Usa datos ficticios y no incluyas nombres ni números de expediente.
+
+También puedes probar cómo se prepara un [escrito de seguimiento](https://mañabot.org/consulta/#escrito) o la [entrevista de práctica para una demanda laboral](https://mañabot.org/consulta/#demanda). Ambas opciones permiten descargar el resultado en Word o PDF. El navegador prepara el borrador con los datos ficticios de la conversación. La entrevista laboral sirve para practicar cómo ordenar los hechos y revisar un escrito.
+
+### Ejemplos de fuentes oficiales
+
+| Situación | Fuentes para abrir |
 | --- | --- |
-| Detuvieron a un familiar | Derechos de la persona adulta imputada, búsqueda y defensa pública. [CNPP, art. 113](https://www.diputados.gob.mx/LeyesBiblio/pdf/CNPP.pdf#page=32) · [Registro Nacional de Detenciones](https://consultasdetenciones.sspc.gob.mx/) · [Defensoría de Jalisco](https://misprogramas.jalisco.gob.mx/programas/panel/programa/229) |
-| Me piden una mordida | Diferencias entre denunciar un posible hecho de corrupción y presentar una queja por violaciones de derechos humanos. [Fiscalía Anticorrupción](https://fiscaliaanticorrupcion.jalisco.gob.mx/denuncia) · [CEDHJ](https://cedhj.org.mx/formulario_queja) |
-| Mi pareja me amenaza | Atención gratuita y orientación sobre medidas de protección. [Red de Centros de Justicia para las Mujeres](https://redcjm.jalisco.gob.mx/) · [Directorio](https://redcjm.jalisco.gob.mx/paginared_sedes) |
+| Detuvieron a una persona | [Código Nacional de Procedimientos Penales, art. 113](https://www.diputados.gob.mx/LeyesBiblio/pdf/CNPP.pdf#page=32) · [Registro Nacional de Detenciones](https://consultasdetenciones.sspc.gob.mx/) · [Defensoría de Jalisco](https://misprogramas.jalisco.gob.mx/programas/panel/programa/229) |
+| Me piden dinero para hacer un trámite | [Fiscalía Anticorrupción de Jalisco](https://fiscaliaanticorrupcion.jalisco.gob.mx/denuncia) · [Comisión Estatal de Derechos Humanos Jalisco](https://cedhj.org.mx/formulario_queja) |
+| Mi pareja me amenaza | [Centros de Justicia para las Mujeres de Jalisco](https://redcjm.jalisco.gob.mx/) · [Directorio de sedes](https://redcjm.jalisco.gob.mx/paginared_sedes) |
 
-La página incluye un acceso directo a la [Procuraduría de Protección de Niñas, Niños y Adolescentes de Jalisco](https://difjalisco.gob.mx/quienes-somos/directorio/Procuradur%C3%ADa-de-Protecci%C3%B3n-de-Ni%C3%B1as%2C-Ni%C3%B1os-y-Adolescentes-del-Estado-de-Jalisco). La información es general. Ante peligro inmediato, llama al **911** si puedes hacerlo con seguridad.
+La página también da acceso a la [Procuraduría de Protección de Niñas, Niños y Adolescentes de Jalisco](https://difjalisco.gob.mx/quienes-somos/directorio/Procuradur%C3%ADa-de-Protecci%C3%B3n-de-Ni%C3%B1as%2C%20Ni%C3%B1os%20y%20Adolescentes-del-Estado-de-Jalisco).
 
-## Participa con una maña
+## Cómo funciona la búsqueda con RAG
 
-Abre el [chat de aportaciones](https://mana-bot-mx.pages.dev/#aportar) y cuenta una barrera y una vía legal para atenderla, sin nombres ni datos de expedientes. El bot identifica las categorías, aclara lo necesario y muestra qué se guardará. Al confirmar, envía únicamente estado, materia, barrera, alternativa y un folio a la cola privada de revisión. Con el folio puedes pedir el retiro en el mismo chat. Los aportes nuevos se conservan en un espacio privado de Workers KV. Si la base anterior alcanza su cuota de escritura, el chat informa que el retiro de un aporte anterior está pendiente y el Worker reintenta el borrado después del reinicio diario de la cuota. En el escenario puedes proyectar el [QR de aportaciones](docs/qr-aportes.png).
+La demo usa generación aumentada por recuperación (RAG). El Worker recupera pasajes de fuentes seleccionadas antes de pedir una respuesta al modelo:
 
-## Consulta una ley y abre la página citada
+1. **Leyes.** La base D1 independiente llamada `LEYES` contiene un índice de texto completo FTS5 de legislación federal y de Jalisco. La búsqueda identifica una ley, un artículo o un tema; filtra documentos y páginas por jurisdicción y calidad, y recupera el pasaje con su número de página. El enlace de la cita abre el documento oficial en esa página.
+2. **Fichas institucionales.** Otra base D1 contiene fichas breves revisadas de servicios públicos. Una búsqueda FTS5 recupera las que corresponden al tema y a la jurisdicción. El catálogo de esta edición reúne 19 fichas nacionales y de Jalisco.
+3. **Generación y comprobación.** El servicio envía a OpenAI el mensaje actual, hasta dos intercambios recientes y los pasajes o fichas recuperados. Si esos materiales no bastan, el modelo puede usar la herramienta `web_search`, limitada a dominios oficiales: `gob.mx`, `scjn.gob.mx`, `diputados.gob.mx`, `cndh.org.mx` y `cedhj.org.mx`. El servidor comprueba que las citas legales correspondan a texto recuperado y muestra enlaces oficiales.
+4. **Respuesta sin explicación generada.** Si falla la generación con IA, la aplicación puede presentar las fichas o pasajes disponibles para que la persona los revise directamente. Si no encuentra respaldo suficiente, pide precisar o consultar una fuente oficial.
 
-Prueba «¿Qué dice el artículo 87 de la Ley Federal del Trabajo sobre el aguinaldo?». Abre la referencia para consultar la página del PDF oficial. La búsqueda legislativa usa una base independiente llamada `LEYES`. La edición del 11 de diciembre contiene 766 documentos federales y de Jalisco con 48,922 páginas con texto extraído. El índice conserva también material histórico, alterno y escaneado para revisar su procedencia. Al filtrar por estado del catálogo, tipo de documento y calidad del texto, quedan 759 documentos con 46,579 páginas consultables. Los directorios y las rutas de ayuda se mantienen en sus fichas específicas.
+En el corte del 11 de diciembre de 2026, el índice de leyes preparado para el proyecto tiene 766 documentos federales y de Jalisco, con 48,922 páginas con texto extraído. Al filtrar material histórico, alterno, escaneado y otros documentos que no se consultan en este flujo, quedan 759 documentos y 46,579 páginas consultables. Los archivos del corpus completo se preparan fuera de este repositorio; el procedimiento de exportación e importación aparece en «Actualizar el índice legislativo».
 
-Pídele al bot «Hazme un escrito para saber cómo va mi trámite» en el [chat de Maña Bot](https://mana-bot-mx.pages.dev/#escrito). Puede partir de lo que ya contaste, incorporar correcciones y mostrar el texto con botones para descargarlo en Word editable o PDF. Puedes usar datos ficticios. El borrador se prepara en esa pestaña y se presenta ante la oficina correspondiente por separado.
+El RAG de la demo usa búsqueda de texto completo FTS5. Las aportaciones de participantes pasan a revisión y **no entrenan automáticamente un modelo**.
 
-Los dos formatos usan el mismo texto. Maña Bot integra [docx](https://github.com/dolanmiu/docx) y [pdfmake](https://github.com/bpampuch/pdfmake). Los saltos de página pueden variar.
+## Alcance y privacidad
 
-## Cuenta opcional para escritos
+La cobertura más completa de esta edición es federal y de Jalisco: derechos ante una detención, búsqueda de personas, posibles hechos de corrupción, violencia contra las mujeres y protección de niñas, niños y adolescentes. Para otras consultas, el chat puede buscar páginas de autoridades federales; no atribuye servicios de Jalisco al resto del país. La información puede estar incompleta o cambiar. Verifica las fuentes citadas y busca asesoría profesional para decidir qué hacer en un caso concreto.
 
-Puedes pedir orientación y descargar un escrito como invitado. Si quieres reutilizar el nombre con el que firmas, abre **Mi cuenta** en el chat. Para probar la demo, usa un nombre ficticio. La cuenta conserva el nombre que confirmes. Con **Guardar este trámite** también puedes conservar la oficina, la fecha y el folio del escrito que elijas. Puedes retomar ese mismo trámite en otro dispositivo. Cada escrito nuevo empieza con sus propios datos.
+- **Consulta jurídica:** cuando genera una respuesta con IA, el servicio envía a OpenAI la pregunta y puede incluir hasta dos intercambios recientes. La solicitud usa `store: false`. No escribas nombres, domicilios, teléfonos ni números de expediente; usa un caso ficticio. La conversación se muestra en la pestaña y el servicio conserva contadores agregados de uso.
+- **Escritos:** el editor prepara el texto en tu dispositivo y tú eliges dónde guardar Word o PDF. La cuenta opcional conserva únicamente los datos que confirmes; el navegador cifra el perfil antes de enviarlo al servicio de cuenta. Puede incluir un alias y, si lo eliges, datos de un trámite o un borrador de práctica. La cuenta no guarda el chat general ni las preguntas jurídicas.
+- **Aportaciones:** después de confirmar, se guardan en una cola privada cuatro categorías generales y un folio, no un relato libre. Conserva el folio para pedir el retiro desde el mismo sitio. El [aviso de aportaciones](https://mañabot.org/aportar/aviso.html) explica el flujo.
 
-Descarga el archivo de acceso y guárdalo en un lugar privado. Quien tenga una copia puede abrir la cuenta en otro dispositivo. Si pierdes el archivo y ya cerraste todas las sesiones, Maña Bot no puede recuperarlo por correo. Elige recordar la cuenta únicamente en un dispositivo tuyo. En **Mi cuenta** puedes cambiar el nombre, cerrar sesión o eliminar el perfil.
+Para la demo, usa datos inventados. Si creas una cuenta de prueba, guarda su archivo de acceso en un lugar privado: cualquier persona con una copia puede abrirla en otro dispositivo. Si pierdes el archivo después de cerrar todas las sesiones, no hay recuperación por correo. Puedes cambiar el alias, cerrar sesión o eliminar el perfil desde **Mi cuenta**.
 
-El navegador cifra el perfil antes de enviarlo al servicio de cuentas. El nombre guardado se usa en el borrador local. El chat de orientación jurídica envía a OpenAI el texto que escribas en esa consulta.
+## Participa y contribuye
 
-## Demanda laboral de práctica
+### Comparte una experiencia
 
-Abre [la entrevista de despido](https://mana-bot-mx.pages.dev/#demanda) para preparar un caso ficticio de una persona empleada en una empresa privada. El chat pregunta por los datos de cada parte, las condiciones del empleo, el despido, las prestaciones reclamadas, las pruebas, la conciliación y los anexos. Puedes omitir lo que desconozcas y revisar los pendientes antes de descargar el borrador en Word o PDF. La norma de referencia es la [Ley Federal del Trabajo, artículo 872](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFT.pdf#page=355).
+Entra a [Participa](https://mañabot.org/participa/) y selecciona el estado, la materia, la barrera y una alternativa legal. Revisa las categorías antes de confirmar. El equipo recibe el folio y las categorías en una cola privada para decidir qué fuentes o guías investigar. La aportación no se publica automáticamente. Puedes solicitar que se retire con el folio. En un evento, puedes proyectar el [QR de aportaciones](docs/qr-aportes.png).
 
-Las respuestas de la entrevista se procesan en la pestaña. Puedes guardar el borrador de práctica cifrado en tu cuenta, retomarlo en otro dispositivo o borrarlo. Guardar una demanda requiere confirmación. Los mensajes de orientación general que escribas fuera de la entrevista se envían a OpenAI. Para un asunto real puedes consultar la [orientación gratuita de PROFEDET](https://www.gob.mx/profedet/articulos/que-hacer-si-te-despiden-profedet-defiende-tus-derechos-laborales).
+### Ayuda con el código o las fuentes
+
+El código está en [mennonita/mana-bot](https://github.com/mennonita/mana-bot). Puedes abrir un *issue* para describir una barrera, proponer una mejora o señalar una fuente oficial; también puedes enviar un *pull request*. Para ampliar la cobertura jurídica, incluye la jurisdicción, el enlace oficial, la fecha de consulta y qué afirmación respalda la fuente. Las actualizaciones requieren revisión antes de incorporarse al catálogo público.
 
 ## Desarrollo local
 
-La interfaz usa HTML, CSS y JavaScript. El chat libre envía la pregunta y hasta dos intercambios previos al Worker. Consulta la revisión indicada en `CHAT_CORPUS_REVISION` y puede buscar en sitios oficiales mexicanos para responder otros temas. Ante falta de sustento pide precisar la consulta. La conversación se mantiene en la pestaña mientras está abierta. Escribe ejemplos ficticios sin datos personales. El servidor configura las solicitudes a OpenAI con `store: false`. Un contador compartido aplica los límites por minuto y por día. Solo conserva totales de uso.
+Se requiere **Node.js 22.13 o posterior** y npm. Desde la raíz del repositorio:
 
-El catálogo activo contiene 19 fichas documentales de fuentes oficiales mexicanas en [fuentes-ampliadas.sql](fuentes-ampliadas.sql). Cubre detención y búsqueda de personas, corrupción, violencia contra las mujeres y protección de niñas, niños y adolescentes. Los derechos de la persona imputada se apoyan en una fuente nacional. Las instituciones y servicios del piloto corresponden a Jalisco. Para ampliar la cobertura, agrega las fuentes de la entidad y comprueba qué afirmaciones sustenta cada una antes de publicarlas. Las aportaciones del chat alimentan una cola de revisión separada.
-
-Para ejecutar el Worker usa Node.js 22.13 o posterior y npm desde la raíz del repositorio.
-
-```sh
+~~~sh
 npm ci
 npm run compilar:escrito
 npm test
 npm run check
+~~~
+
+`npm test` ejecuta pruebas con respuestas simuladas. En el NAS, la última ejecución registrada pasó **127 pruebas**. `npm run check` ejecuta `wrangler deploy --dry-run`; prepara y comprueba el Worker sin desplegarlo.
+
+Para crear localmente la base de aportaciones y cargar sus fichas, ejecuta estos comandos en orden:
+
+~~~sh
 npx wrangler d1 execute mana-bot-aportes --local --file=datos.sql
 npx wrangler d1 execute mana-bot-aportes --local --file=fuentes.sql
 npx wrangler d1 execute mana-bot-aportes --local --file=fuentes-ampliadas.sql
+~~~
+
+Para probar el chat con IA en local, crea un archivo ignorado por Git llamado `.dev.vars` y añade tu clave privada:
+
+~~~ini
+OPENAI_API_KEY=PEGA_AQUI_TU_CLAVE
+~~~
+
+El modelo se configura en `wrangler.jsonc`. Nunca pongas la clave en el navegador ni la subas al repositorio. Sin clave, el endpoint de generación del chat queda desactivado. Después, inicia Wrangler:
+
+~~~sh
 npm run dev
-```
+~~~
 
-La dirección pública `mana-bot-mx.pages.dev` reenvía solicitudes al mismo Worker mediante el vínculo de servicio `ORIENTACION`. La entrada original en `workers.dev` también sirve la demo.
-
-Abre la URL local que muestra Wrangler. Las pruebas usan respuestas simuladas y la verificación de compilación ejecuta una publicación en seco. Para activar **Explicar con IA**, configura `OPENAI_API_KEY` como secreto de producción del Worker en Cloudflare. El navegador nunca necesita la clave. Para desarrollo local puedes omitirla. Verifica el acceso al modelo indicado en `wrangler.jsonc`. Las llamadas reales consumen la cuota del proyecto. [API Responses](https://developers.openai.com/api/reference/resources/responses/methods/create) · [Secretos del Worker](https://developers.cloudflare.com/workers/configuration/secrets/)
+Wrangler muestra la dirección local. Estos comandos preparan la aplicación y la base de fichas; la búsqueda legislativa completa también necesita crear e importar una base `LEYES` local con el corpus. El corpus se prepara fuera del repositorio con los scripts que se describen abajo. Las llamadas reales a OpenAI pueden consumir cuota.
 
 ### Actualizar el índice legislativo
 
-Ejecuta `python3 scripts/exportar-legislacion.py DIRECTORIO_CORPUS SALIDA_VACIA` en el NAS. Comprueba el resultado con `python3 scripts/validar-legislacion.py DIRECTORIO_CORPUS SALIDA_VACIA`. Importa los archivos SQL por orden en una base D1 nueva. Después crea y llena el índice de texto completo.
+En una máquina que tenga el corpus de fuentes, exporta y valida una carpeta de salida vacía:
 
-```sql
+~~~sh
+python3 scripts/exportar-legislacion.py DIRECTORIO_CORPUS SALIDA_VACIA
+python3 scripts/validar-legislacion.py DIRECTORIO_CORPUS SALIDA_VACIA
+~~~
+
+Importa los archivos SQL exportados por orden en una base D1 nueva y crea el índice de texto completo:
+
+~~~sql
 CREATE VIRTUAL TABLE paginas_fts USING fts5(texto, content='paginas', content_rowid='id', tokenize='unicode61 remove_diacritics 2');
 INSERT INTO paginas_fts(paginas_fts) VALUES('rebuild');
-```
+~~~
 
-Comprueba los totales contra el manifiesto y abre una página federal y una estatal desde sus enlaces oficiales antes de activar el nuevo enlace `LEYES` del Worker. La base de aportaciones conserva su propio ciclo de publicación.
+Compara los totales con el manifiesto. Antes de activar el enlace `LEYES` del Worker, abre una página federal y una estatal desde sus fuentes oficiales. La base de aportaciones sigue su ciclo de publicación separado.
 
-## Evolución prevista
+## Bibliotecas y servicios utilizados
 
-Queremos ampliar el catálogo por jurisdicción, documentar la vigencia de las fuentes y evaluar agentes que preparen borradores editables bajo revisión profesional. La versión del hackatón combina conversación abierta, un catálogo de fichas con revisión identificada y ejemplos guiados. Las aportaciones al proyecto requieren validación y no entrenan automáticamente un modelo.
+### Código abierto de GitHub
 
-## Licencia y atribución
+- [Cloudflare LLM Chat Application Template](https://github.com/cloudflare/templates/tree/92317dc24e12572bf7fbb6d73c028c94bc7d48af/llm-chat-app-template): plantilla base de Worker y enrutamiento, adaptada para Maña Bot. La recuperación RAG, los catálogos, la validación de citas, los controles de privacidad y los flujos de orientación y participación son código del proyecto.
+- [docx](https://github.com/dolanmiu/docx) y [pdfmake](https://github.com/bpampuch/pdfmake): generan en el navegador los archivos Word y PDF.
+- [esbuild](https://github.com/evanw/esbuild): empaqueta el generador de escritos del navegador.
+- [Wrangler](https://github.com/cloudflare/workers-sdk): ejecuta el Worker local y prepara la publicación o una comprobación en seco.
+- [fflate](https://github.com/101arrowz/fflate): utilidad de pruebas para abrir el archivo DOCX y comprobar su contenido.
 
-Código de la aplicación bajo [licencia MIT](LICENSE). El enrutamiento del Worker se adaptó de [Cloudflare LLM Chat Application Template](https://github.com/cloudflare/templates/tree/92317dc24e12572bf7fbb6d73c028c94bc7d48af/llm-chat-app-template). Los servicios externos y las fuentes jurídicas tienen sus propias condiciones.
+### Servicios de ejecución externos
+
+- **Cloudflare Workers y Pages** sirven la aplicación. **D1** guarda el índice de fichas, las aportaciones y los conteos; **Workers KV** mantiene la cola de revisión de aportes; **Durable Objects** guardan los perfiles cifrados y administran la cuota del chat.
+- **OpenAI Responses API** genera explicaciones a partir del contexto recuperado y puede invocar `web_search` dentro de los dominios oficiales permitidos. La clave se configura como secreto del Worker; nunca llega al navegador.
+
+La interfaz está escrita con HTML, CSS y JavaScript. El servicio y los flujos de la aplicación están en `src/` y `public/`; la generación de escritos se compila desde `frontend/escrito/`. No se necesita un framework de interfaz.
+
+## Próxima etapa del proyecto
+
+Queremos desarrollar nuestro propio **harness para agentes de IA**. Será la capa de software de Maña Bot que asignará cada consulta al agente adecuado, le dará acceso a las fuentes y herramientas que necesite y pedirá revisión a una abogada o un abogado cuando el escrito lo requiera. Hoy la demo coordina la búsqueda y la respuesta mediante el Worker, el RAG y la API de OpenAI.
+
+La ruta prevista es ampliar fuentes por jurisdicción, documentar su vigencia y construir la orquestación por etapas. Cada agente deberá limitarse a su tarea y mostrar evidencia revisable. Un agente no debe publicar una respuesta jurídica o un borrador delicado sin pasar los controles previstos.
+
+## Licencia
+
+El código de la aplicación usa la [licencia MIT](LICENSE). Se conserva el crédito de Cloudflare por la plantilla adaptada. Las fuentes jurídicas, servicios externos, bibliotecas y tipografías pueden tener licencias o condiciones propias.
