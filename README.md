@@ -44,6 +44,12 @@ Descarga el archivo de acceso y guárdalo en un lugar privado. Quien tenga una c
 
 El navegador cifra el perfil antes de enviarlo al servicio de cuentas. El nombre guardado se usa en el borrador local. El chat de orientación jurídica envía a OpenAI el texto que escribas en esa consulta.
 
+## Demanda laboral de práctica
+
+Abre [la entrevista de despido](https://mana-bot-mx.pages.dev/#demanda) para preparar un caso ficticio de una persona empleada en una empresa privada. El chat pregunta por los datos de cada parte, las condiciones del empleo, el despido, las prestaciones reclamadas, las pruebas, la conciliación y los anexos. Puedes omitir lo que desconozcas y revisar los pendientes antes de descargar el borrador en Word o PDF. La norma de referencia es la [Ley Federal del Trabajo, artículo 872](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFT.pdf#page=355).
+
+Las respuestas de la entrevista se procesan en la pestaña. Puedes guardar el borrador de práctica cifrado en tu cuenta, retomarlo en otro dispositivo o borrarlo. Guardar una demanda requiere confirmación. Los mensajes de orientación general que escribas fuera de la entrevista se envían a OpenAI. Para un asunto real puedes consultar la [orientación gratuita de PROFEDET](https://www.gob.mx/profedet/articulos/que-hacer-si-te-despiden-profedet-defiende-tus-derechos-laborales).
+
 ## Desarrollo local
 
 La interfaz usa HTML, CSS y JavaScript. El chat libre envía la pregunta y hasta dos intercambios previos al Worker. Consulta la revisión indicada en `CHAT_CORPUS_REVISION` y puede buscar en sitios oficiales mexicanos para responder otros temas. Ante falta de sustento pide precisar la consulta. La conversación se mantiene en la pestaña mientras está abierta. Escribe ejemplos ficticios sin datos personales. El servidor configura las solicitudes a OpenAI con `store: false`. D1 guarda contadores agregados de uso del chat libre.

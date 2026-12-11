@@ -56,7 +56,7 @@ export function crearOnboardingCuenta(dependencias = {}) {
     if (perfil?.activa) {
       paso = 'menu-perfil';
       return respuesta(
-        'Tu cuenta puede conservar el nombre o alias que elijas para futuros escritos y, solo si tú lo eliges, un trámite con oficina, fecha de presentación y folio. No guarda tus preguntas jurídicas ni el chat general.',
+        'Tu cuenta puede conservar el nombre o alias que elijas para futuros escritos y, solo si tú lo eliges, un trámite con oficina, fecha de presentación y folio. También puedes guardar un borrador de demanda por despido con datos ficticios. No guarda tus preguntas jurídicas ni el chat general.',
         [
           crearAccion('change-name', 'Cambiar el alias para futuros escritos'),
           crearAccion('remember', 'Recordar en este dispositivo personal'),
@@ -67,7 +67,7 @@ export function crearOnboardingCuenta(dependencias = {}) {
     }
     paso = 'menu';
     return respuesta(
-      'Mi cuenta es opcional. Puede conservar un nombre o alias para futuros escritos y, solo si tú lo eliges, un trámite con oficina, fecha de presentación y folio. No guarda tus preguntas jurídicas ni el chat general. Puedes seguir como visitante.',
+      'Mi cuenta es opcional. Puede conservar un nombre o alias para futuros escritos y, solo si tú lo eliges, un trámite con oficina, fecha de presentación y folio. También puedes guardar un borrador de demanda por despido con datos ficticios. No guarda tus preguntas jurídicas ni el chat general. Puedes seguir como visitante.',
       [
         crearAccion('create', 'Crear cuenta'),
         crearAccion('open', 'Abrir una cuenta'),
@@ -287,7 +287,7 @@ export function crearOnboardingCuenta(dependencias = {}) {
         nombrePendiente = '';
         paso = 'confirmar-creacion';
         return respuesta(
-          'Crearás una cuenta cifrada. Guardará el nombre o alias que elijas y, solo si tú lo eliges, un trámite con oficina, fecha de presentación y folio. No guardará preguntas jurídicas ni el chat general. ¿Confirmas?',
+          'Crearás una cuenta cifrada. Guardará el nombre o alias que elijas y, solo si tú lo eliges, un trámite con oficina, fecha de presentación y folio. También puedes guardar un borrador de demanda por despido con datos ficticios. No guardará preguntas jurídicas ni el chat general. ¿Confirmas?',
           [crearAccion('confirm-create', 'Crear cuenta'), crearAccion('change-name', 'Elegir un alias'), crearAccion('cancel', 'Cancelar')]
         );
       }
@@ -440,7 +440,7 @@ export function crearOnboardingCuenta(dependencias = {}) {
       return respuesta(
         paso === 'confirmar-renombre'
           ? '¿Confirmas que guarde este alias únicamente para futuros escritos?'
-          : 'Crearás una cuenta cifrada. Guardará el nombre o alias que elijas y, solo si tú lo eliges, un trámite con oficina, fecha de presentación y folio. No guardará preguntas jurídicas ni el chat general. ¿Confirmas?',
+          : 'Crearás una cuenta cifrada. Guardará el nombre o alias que elijas y, solo si tú lo eliges, un trámite con oficina, fecha de presentación y folio. También puedes guardar un borrador de demanda por despido con datos ficticios. No guardará preguntas jurídicas ni el chat general. ¿Confirmas?',
         paso === 'confirmar-renombre'
           ? [crearAccion('rename-confirm', 'Guardar alias'), crearAccion('change-name', 'Cambiar alias'), crearAccion('cancel', 'Cancelar')]
           : [crearAccion('confirm-create', 'Crear cuenta'), crearAccion('change-name', 'Cambiar alias'), crearAccion('cancel', 'Cancelar')]

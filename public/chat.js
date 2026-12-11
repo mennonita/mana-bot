@@ -1,5 +1,24 @@
 let onboarding;
 let accionesTramite;
+let demanda;
+let cargaDemanda;
+let protegerEntrevista = false;
+let guardarTrasAbrirCuenta = false;
+const continuarDemanda = 'Continuar mi borrador de demanda';
+function encargarDemanda() {
+  if (!cargaDemanda) cargaDemanda = import('./demanda/conversacion.js').then(({crearDemanda}) => {
+    demanda = crearDemanda({perfil: () => onboarding?.activa ? onboarding.perfil : null});
+    return demanda;
+  }).catch(error => { cargaDemanda = undefined; throw error; });
+  return cargaDemanda;
+}
+
+function solicitaDemanda(texto) {
+  const t = texto.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
+  const mencionaDatos = /\b(?:me llamo|mi (?:nombre|domicilio|direccion|salario|rfc|curp)|el (?:demandado|patron) (?:es|se llama))\b/u;
+  if (/\bdemanda(?:r|s)?\b/u.test(t) && mencionaDatos.test(t)) return true;
+  return /\b(?:demandas? laborales?|demanda por despido|(?:prepar\w*|redact\w*|present\w*|escrib\w*|interpon\w*|poner|meter|levantar|hacer|hazme|quiero|necesito|guardar|retomar|borrar|eliminar|continuar|abrir|ver)\b.{0,70}\bdemanda|quiero demandar|ayudame a demandar)\b/u.test(t);
+}
 const cuentaLista = import('./cuenta/onboarding.js').then(async ({crearOnboardingCuenta}) => {
   onboarding = crearOnboardingCuenta({onCierreExterno: () => limpiarConversacion()});
   await onboarding.inicializar();
@@ -37,6 +56,7 @@ const continueQuestionLink = document.querySelector('#continue-question');
 
 const intentosEnlace = {
   cuenta: 'Mi cuenta',
+  demanda: 'Preparar demanda laboral',
   escrito: 'Quiero preparar un escrito de seguimiento para mi trámite.',
   aportar: 'Quiero compartir una maña.',
   retirar: 'Quiero retirar una aportación.'
@@ -284,7 +304,7 @@ function invalidatePreviousDrafts() {
   }
 }
 
-async function downloadDraft(formato, bloques, revision, button, status) {
+async function downloadDraft(formato, bloques, revision, button, status, archivo) {
   if (button.disabled) return;
   button.disabled = true;
   status.textContent = 'Preparando el archivo en este dispositivo…';
@@ -296,7 +316,7 @@ async function downloadDraft(formato, bloques, revision, button, status) {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = formato === 'docx' ? 'borrador-maña-bot.docx' : 'borrador-maña-bot.pdf';
+    anchor.download = archivo + '.' + formato;
     anchor.hidden = true;
     document.body.append(anchor);
     anchor.click();
@@ -311,7 +331,8 @@ async function downloadDraft(formato, bloques, revision, button, status) {
   }
 }
 
-function renderDraftPreview(target, rawBlocks, turn) {
+function renderDraftPreview(target, rawBlocks, turn, esDemanda = false) {
+  const archivo = esDemanda ? 'demanda-laboral-de-practica' : 'borrador-maña-bot';
   const bloques = normalizeDraftBlocks(rawBlocks);
   if (!bloques) return;
   invalidatePreviousDrafts();
@@ -346,8 +367,8 @@ function renderDraftPreview(target, rawBlocks, turn) {
   const pdf = document.createElement('button');
   pdf.type = 'button';
   pdf.textContent = 'Descargar PDF';
-  word.addEventListener('click', () => downloadDraft('docx', bloques, revision, word, status));
-  pdf.addEventListener('click', () => downloadDraft('pdf', bloques, revision, pdf, status));
+  word.addEventListener('click', () => downloadDraft('docx', bloques, revision, word, status, archivo));
+  pdf.addEventListener('click', () => downloadDraft('pdf', bloques, revision, pdf, status, archivo));
   controls.append(word, pdf, status);
   preview.append(heading, documentBody, controls);
   target.append(preview);
@@ -400,7 +421,8 @@ function renderLocalOptions(target, options, contexto = null) {
     button.textContent = option;
     const revision = caseActionRevision;
     const versionBorrador = draftRevision;
-    if (contexto) button.dataset.tramiteAction = contexto;
+    if (contexto === 'demanda') button.dataset.demandaAction = 'true';
+    else if (contexto) button.dataset.tramiteAction = contexto;
     button.addEventListener('click', () => {
       if (button.disabled || (contexto === 'borrador' && versionBorrador !== draftRevision) ||
           (contexto === 'accion' && revision !== caseActionRevision)) return;
@@ -420,21 +442,43 @@ function renderLocalResponse(response, references) {
   showQuestionChat();
   references.answerText.replaceChildren();
   references.answerText.classList.remove('is-pending');
-  references.responseKind.textContent = response.flujo === 'escrito'
+  references.responseKind.textContent = response.flujo === 'demanda' ? 'Expediente de práctica' : response.flujo === 'escrito'
     ? 'Borrador en esta pantalla'
     : response.flujo === 'aportar' ? 'Aporte en esta pantalla' : 'Respuesta en esta pantalla';
   appendPlainText(references.answerText, response.texto.trim());
   const blocks = normalizeDraftBlocks(response.bloques);
-  questionInput.placeholder = blocks ? 'Dime qué dato quieres agregar o corregir en tu escrito.' : indicacionGeneral;
+  questionInput.placeholder = response.flujo === 'demanda'
+    ? 'Responde con datos ficticios o escribe «omitir».'
+    : blocks ? 'Dime qué dato quieres agregar o corregir en tu escrito.' : indicacionGeneral;
   if (blocks) {
     renovarAccionesTramite();
-    renderDraftPreview(references.answerText, blocks, references.turn);
-    accionesTramite?.verBorrador(response.datosTramite);
+    renderDraftPreview(references.answerText, blocks, references.turn, response.flujo === 'demanda');
+    if (response.flujo === 'demanda') accionesTramite?.limpiar();
+    else accionesTramite?.verBorrador(response.datosTramite);
   }
-  renderLocalOptions(references.answerText, response.opciones, response.flujo === 'tramite' ? 'accion' : null);
-  if (blocks) renderLocalOptions(references.answerText, accionesTramite?.opciones(), 'borrador');
+  const contextoOpciones = {tramite: 'accion', demanda: 'demanda'}[response.flujo];
+  renderLocalOptions(references.answerText, response.opciones, contextoOpciones);
+  if (blocks && response.flujo !== 'demanda') renderLocalOptions(references.answerText, accionesTramite?.opciones(), 'borrador');
   renderAccountActions(references.answerText, response.acciones);
+  if (response.flujo === 'demanda' && (blocks || !chatThread.querySelector('[data-fuente-demanda]'))) {
+    const fuente = document.createElement('a');
+    fuente.href = 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LFT.pdf#page=355';
+    fuente.dataset.fuenteDemanda = '';
+    fuente.rel = 'noreferrer';
+    fuente.target = '_blank';
+    fuente.textContent = 'Ley Federal del Trabajo · requisitos del artículo 872';
+    const ayuda = document.createElement('a');
+    ayuda.href = 'https://www.gob.mx/profedet/articulos/que-hacer-si-te-despiden-profedet-defiende-tus-derechos-laborales';
+    ayuda.rel = 'noreferrer';
+    ayuda.target = '_blank';
+    ayuda.textContent = 'Orientación gratuita para un caso real · PROFEDET';
+    references.answerText.append(fuente, document.createElement('br'), ayuda);
+  }
+  if (response.flujo === 'cuenta' && demanda?.activa)
+    renderLocalOptions(references.answerText, [continuarDemanda]);
   if (response.acciones?.some(a => a.id === 'logout')) {
+    if (onboarding?.perfil?.demanda)
+      renderLocalOptions(references.answerText, ['Retomar mi demanda', 'Borrar mi demanda']);
     renderLocalOptions(references.answerText, accionesTramite?.menu(), 'accion');
   }
   questionStatus.textContent = 'Respuesta lista en esta pantalla.';
@@ -582,11 +626,13 @@ async function sendTurn(question, options = {}) {
     return references;
   }
   routingTurn = true;
+  expirarControles('[data-demanda-action]');
   setQuestionBusy(true);
   try {
     await Promise.all([cuentaLista,tramitesListos]);
     if (epoch !== conversationEpoch) return;
     const enCuenta = Boolean(onboarding?.enCurso);
+    const teniaCuenta = Boolean(onboarding?.activa);
     const abreMenu = menuCuenta.test(clean), creaCuenta = crearCuenta.test(clean);
     let respuestaLocal;
     if (conLlave) {
@@ -599,11 +645,40 @@ async function sendTurn(question, options = {}) {
       respuestaLocal = await onboarding?.iniciar() || cuentaNoDisponible;
       if (creaCuenta && onboarding && !onboarding.activa) respuestaLocal = await onboarding.accion('create');
     } else if (options.localOnly) {
+      demanda?.reiniciar();
+      protegerEntrevista = false;
       onboarding?.cancelar();
       accionesTramite?.limpiar();
       renovarAccionesTramite();
       respuestaLocal = {texto:options.textoRespuesta};
+    } else if (solicitaDemanda(clean) || (protegerEntrevista && !enCuenta && !options.intencion)) {
+      const estabaEnEntrevista = protegerEntrevista;
+      protegerEntrevista = true;
+      onboarding?.cancelar();
+      accionesTramite?.limpiar();
+      controladorLocal?.desactivar();
+      try {
+        const flujo = await encargarDemanda();
+        if (epoch !== conversationEpoch) return;
+        if (!teniaCuenta && flujo.activa && /^guardar (?:mi |la |esta )?demanda[.!]?$/iu.test(clean))
+          guardarTrasAbrirCuenta = true;
+        if (onboarding?.esEmergencia(clean)) {
+          flujo.reiniciar();
+          respuestaLocal = { flujo:'demanda', texto:'Si estás en peligro inmediato en México, llama al 911 en cuanto sea seguro.' };
+        } else {
+          respuestaLocal = await flujo.responder(clean);
+          if (!respuestaLocal) {
+            respuestaLocal = estabaEnEntrevista
+              ? { flujo:'demanda', texto:'La entrevista quedó en pausa. Puedes escribir una nueva pregunta jurídica sin datos personales o retomar tu borrador.', opciones:[continuarDemanda], pausarEntrevista:true }
+              : await flujo.responder('Preparar demanda laboral');
+          }
+        }
+        protegerEntrevista = flujo.activa && !respuestaLocal.pausarEntrevista;
+      } catch {
+        respuestaLocal = {flujo:'demanda',texto:'No pude continuar la entrevista privada. Puedes volver a intentarlo o borrar la conversación.',opciones:[continuarDemanda]};
+      }
     } else {
+      if (options.intencion) { demanda?.reiniciar(); protegerEntrevista = false; }
       respuestaLocal = await accionesTramite?.responder(clean);
       if (respuestaLocal) {
         onboarding?.cancelar();
@@ -620,13 +695,14 @@ async function sendTurn(question, options = {}) {
       return;
     }
     if (respuestaLocal?.limpiarConversacion) {
-      limpiarConversacion(false);
+      const conservar = guardarTrasAbrirCuenta && !teniaCuenta && onboarding?.activa && demanda?.activa;
+      limpiarConversacion(false, conservar);
       epoch = conversationEpoch;
     }
     renovarAccionesCuenta();
     if (respuestaLocal) {
       // La llave, el alias y los demás detalles escritos durante la configuración nunca se reproducen.
-      const etiqueta = conLlave ? 'Llave de acceso' : options.archivo !== undefined ? 'Archivo de acceso'
+      const etiqueta = respuestaLocal.flujo === 'demanda' ? 'Expediente de práctica' : conLlave ? 'Llave de acceso' : options.archivo !== undefined ? 'Archivo de acceso'
         : respuestaLocal.ocultarPregunta || (enCuenta && !options.accountAction && !abreMenu && !creaCuenta) ? 'Mi cuenta' : clean;
       if (questionInput.value.trim() === clean) questionInput.value = '';
       renderLocalResponse(respuestaLocal, mostrar(etiqueta));
@@ -716,7 +792,12 @@ questionInput.addEventListener('keydown', event => {
   submitComposer();
 });
 
-function limpiarConversacion(cancelarCuenta = true) {
+function limpiarConversacion(cancelarCuenta = true, conservarDemanda = false) {
+  if (!conservarDemanda) {
+    demanda?.reiniciar();
+    protegerEntrevista = false;
+  }
+  guardarTrasAbrirCuenta = false;
   if (cancelarCuenta) onboarding?.cancelar();
   accionesTramite?.limpiar();
   accountKeyFile.value = '';
