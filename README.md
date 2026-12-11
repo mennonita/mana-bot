@@ -30,6 +30,12 @@ El [formulario del hackatón](https://mana-bot.fabricio-836.workers.dev/aportar/
 
 El formulario no admite nombres, testimonios, documentos ni escritos libres. Cada aportación queda pendiente de revisión en una base privada y no se envía a OpenAI. Para la siguiente etapa proponemos que profesionales de la materia contrasten las alternativas con fuentes oficiales antes de ampliar las fichas.
 
+## Consulta una ley y abre la página citada
+
+Prueba «¿Qué dice el artículo 87 de la Ley Federal del Trabajo sobre el aguinaldo?». Abre la referencia para consultar la página del PDF oficial. La búsqueda legislativa usa una base independiente llamada `LEYES`. La edición del 11 de diciembre contiene 766 documentos federales y de Jalisco con 48,922 páginas con texto extraído. El índice conserva también material histórico, alterno y escaneado para revisar su procedencia. Al filtrar por estado del catálogo, tipo de documento y calidad del texto, quedan 759 documentos con 46,579 páginas consultables. Los directorios y las rutas de ayuda se mantienen en sus fichas específicas.
+
+La [muestra de escrito](public/escrito/index.html) permite comparar una solicitud ficticia de seguimiento en Word editable y PDF. La oficina y el folio son de ejemplo.
+
 ## Desarrollo local
 
 La interfaz usa HTML, CSS y JavaScript. El chat libre envía la pregunta y hasta dos intercambios previos al Worker. Consulta la revisión indicada en `CHAT_CORPUS_REVISION` y puede buscar en sitios oficiales mexicanos para responder otros temas. Ante falta de sustento pide precisar la consulta. La conversación se mantiene en la pestaña mientras está abierta. Escribe ejemplos ficticios sin datos personales. El servidor configura las solicitudes a OpenAI con `store: false`. D1 guarda contadores agregados de uso del chat libre.
@@ -51,6 +57,17 @@ npm run dev
 ```
 
 Abre la URL local que muestra Wrangler. Las pruebas usan respuestas simuladas y la verificación de compilación ejecuta una publicación en seco. Para activar **Explicar con IA**, configura `OPENAI_API_KEY` como secreto de producción del Worker en Cloudflare. El navegador nunca necesita la clave. Para desarrollo local puedes omitirla. Verifica el acceso al modelo indicado en `wrangler.jsonc`. Las llamadas reales consumen la cuota del proyecto. [API Responses](https://developers.openai.com/api/reference/resources/responses/methods/create) · [Secretos del Worker](https://developers.cloudflare.com/workers/configuration/secrets/)
+
+### Actualizar el índice legislativo
+
+Ejecuta `python3 scripts/exportar-legislacion.py DIRECTORIO_CORPUS SALIDA_VACIA` en el NAS. Comprueba el resultado con `python3 scripts/validar-legislacion.py DIRECTORIO_CORPUS SALIDA_VACIA`. Importa los archivos SQL por orden en una base D1 nueva. Después crea y llena el índice de texto completo.
+
+```sql
+CREATE VIRTUAL TABLE paginas_fts USING fts5(texto, content='paginas', content_rowid='id', tokenize='unicode61 remove_diacritics 2');
+INSERT INTO paginas_fts(paginas_fts) VALUES('rebuild');
+```
+
+Comprueba los totales contra el manifiesto y abre una página federal y una estatal desde sus enlaces oficiales antes de activar el nuevo enlace `LEYES` del Worker. La base de aportaciones conserva su propio ciclo de publicación.
 
 ## Evolución prevista
 

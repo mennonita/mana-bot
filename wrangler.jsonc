@@ -33,6 +33,11 @@
       "binding": "DB",
       "database_name": "mana-bot-aportes",
       "database_id": "10584ae9-f947-46cf-b833-b0b4b46fd913"
+    },
+    {
+      "binding": "LEYES",
+      "database_name": "mana-bot-leyes-20261211",
+      "database_id": "a38ed1c9-1e1f-4cda-9787-3bef02efda57"
     }
   ]
 }
