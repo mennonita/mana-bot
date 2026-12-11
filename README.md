@@ -36,6 +36,14 @@ Pídele al bot «Hazme un escrito para saber cómo va mi trámite» en el [chat 
 
 Los dos formatos usan el mismo texto. Maña Bot integra [docx](https://github.com/dolanmiu/docx) y [pdfmake](https://github.com/bpampuch/pdfmake). Los saltos de página pueden variar.
 
+## Cuenta opcional para escritos
+
+Puedes pedir orientación y descargar un escrito como invitado. Si quieres reutilizar el nombre con el que firmas, abre **Mi cuenta** en el chat. Para probar la demo, usa un nombre ficticio. La cuenta conserva el nombre que confirmes. La oficina, la fecha y el folio se toman de cada trámite.
+
+Descarga el archivo de acceso y guárdalo en un lugar privado. Quien tenga una copia puede abrir la cuenta en otro dispositivo. Si pierdes el archivo y ya cerraste todas las sesiones, Maña Bot no puede recuperarlo por correo. Elige recordar la cuenta únicamente en un dispositivo tuyo. En **Mi cuenta** puedes cambiar el nombre, cerrar sesión o eliminar el perfil.
+
+El navegador cifra el perfil antes de enviarlo al servicio de cuentas. El nombre guardado se usa en el borrador local. El chat de orientación jurídica envía a OpenAI el texto que escribas en esa consulta.
+
 ## Desarrollo local
 
 La interfaz usa HTML, CSS y JavaScript. El chat libre envía la pregunta y hasta dos intercambios previos al Worker. Consulta la revisión indicada en `CHAT_CORPUS_REVISION` y puede buscar en sitios oficiales mexicanos para responder otros temas. Ante falta de sustento pide precisar la consulta. La conversación se mantiene en la pestaña mientras está abierta. Escribe ejemplos ficticios sin datos personales. El servidor configura las solicitudes a OpenAI con `store: false`. D1 guarda contadores agregados de uso del chat libre.
