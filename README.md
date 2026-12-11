@@ -38,7 +38,7 @@ Los dos formatos usan el mismo texto. Maña Bot integra [docx](https://github.co
 
 ## Cuenta opcional para escritos
 
-Puedes pedir orientación y descargar un escrito como invitado. Si quieres reutilizar el nombre con el que firmas, abre **Mi cuenta** en el chat. Para probar la demo, usa un nombre ficticio. La cuenta conserva el nombre que confirmes. La oficina, la fecha y el folio se toman de cada trámite.
+Puedes pedir orientación y descargar un escrito como invitado. Si quieres reutilizar el nombre con el que firmas, abre **Mi cuenta** en el chat. Para probar la demo, usa un nombre ficticio. La cuenta conserva el nombre que confirmes. Con **Guardar este trámite** también puedes conservar la oficina, la fecha y el folio del escrito que elijas. Puedes retomar ese mismo trámite en otro dispositivo. Cada escrito nuevo empieza con sus propios datos.
 
 Descarga el archivo de acceso y guárdalo en un lugar privado. Quien tenga una copia puede abrir la cuenta en otro dispositivo. Si pierdes el archivo y ya cerraste todas las sesiones, Maña Bot no puede recuperarlo por correo. Elige recordar la cuenta únicamente en un dispositivo tuyo. En **Mi cuenta** puedes cambiar el nombre, cerrar sesión o eliminar el perfil.
 
