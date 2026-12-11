@@ -249,3 +249,105 @@ test('Antes de aceptar una escritura se verifican el contenido del trámite y el
     assert.equal(a.nombre,'Nombre');
   }
 });
+
+test('Guarda una demanda cifrada entre dispositivos y conserva los demás datos del perfil v1',async()=>{
+  const api=servidor();
+  const a=crearPerfil({ventana:dispositivo().pestana(),enviar:api.enviar});
+  const b=crearPerfil({ventana:dispositivo().pestana(),enviar:api.enviar});
+  await a.crear();
+  const llave=a.llave,acceso=api.llamadas[0].Authorization;
+  const tramite={folio:'FICTICIO-3912'},nombre='Alias de ejemplo';
+  api.registros.set(acceso,{version:1,paquete:await paqueteDePrueba(llave,1,{nombre,tramite})});
+  await a.abrir(llave);
+  await b.abrir(llave);
+  assert.equal(b.demanda,null);
+  const demanda={tipo:'despido',campos:{
+    tribunal:'Tribunal de prueba',nombre:'Nombre de ejemplo',domicilioActor:'Calle de Prueba 72',
+    patron:'Patrón de ejemplo',domicilioPatron:'Calle Imaginaria 8',actividad:'Actividad sintética',
+    puesto:'Puesto ficticio',ingreso:'Fecha de ejemplo',salario:'Importe de prueba',despido:'Fecha de prueba',
+    hechos:'Primer párrafo.\nSegundo párrafo.',prestaciones:'Petición de prueba',pruebas:'Prueba de ejemplo',
+    conciliacion:'Pendiente de precisar',juicioPrevio:'Sin dato',representacion:'Dato omitido',anexos:'Lista de prueba'
+  }};
+  const solicitud=structuredClone(demanda);
+  const guardando=a.guardarDemanda(solicitud);
+  solicitud.campos.nombre='Cambio posterior';
+  await guardando;
+  assert.deepEqual(a.demanda,demanda);
+  a.demanda.campos.patron='Otra empresa';
+  assert.deepEqual(a.demanda,demanda);
+  assert.deepEqual(a.tramite,tramite);
+  await assert.rejects(b.guardarDemanda(null),{status:409});
+  assert.equal(b.demanda,null);
+  await b.abrir(llave);
+  assert.deepEqual(b.demanda,demanda);
+  await b.guardar('Otro alias');
+  await b.guardarTramite(null);
+  assert.deepEqual(b.demanda,demanda);
+  await b.guardarTramite(tramite);
+  await assert.rejects(a.guardarDemanda(null),{status:409});
+  assert.deepEqual(a.demanda,demanda);
+  await a.abrir(llave);
+  assert.equal(a.nombre,'Otro alias');
+  await a.guardarDemanda(null);
+  await b.abrir(llave);
+  assert.equal(b.demanda,null);
+  assert.equal(b.nombre,'Otro alias');
+  assert.deepEqual(b.tramite,tramite);
+  const llamadas=JSON.stringify(api.llamadas);
+  const contenidos=api.llamadas.filter(({cuerpo})=>cuerpo.paquete)
+    .map(({cuerpo})=>Buffer.from(cuerpo.paquete.contenido,'base64url').toString('utf8'));
+  for(const privado of [demanda.campos.nombre,demanda.campos.domicilioActor,demanda.campos.domicilioPatron,demanda.campos.patron,nombre,tramite.folio])
+    assert(![llamadas,...contenidos].some(transmision=>transmision.includes(privado)));
+  await b.guardarDemanda(demanda);
+  await b.eliminar();
+  assert.equal(b.demanda,null);
+  assert.equal(api.registros.size,0);
+  await assert.rejects(a.abrir(llave),{status:404});
+});
+
+test('Rechaza formatos y campos de demanda inválidos antes de transmitirlos',async()=>{
+  const api=servidor(),a=crearPerfil({ventana:dispositivo().pestana(),enviar:api.enviar});
+  await assert.rejects(a.guardarDemanda(null),/Abre/);
+  await a.crear();
+  const inicial={tipo:'despido',campos:{puesto:'𐐀'.repeat(450),hechos:'𐐀'.repeat(1400),pruebas:'á'.repeat(1400)}};
+  await a.guardarDemanda(inicial);
+  const antes=api.llamadas.length;
+  for(const invalido of [
+    undefined,[],false,{}, {tipo:'otro',campos:{}}, {tipo:'despido',campos:{},extra:1},
+    {tipo:'despido',campos:null}, {tipo:'despido',campos:[]}, {tipo:'despido',campos:Object.create({nombre:'Ajeno'})},
+    ...[{domicilioActor:10},{edad:'100'},{nombre:'a'.repeat(451)},{hechos:'𐐀'.repeat(1401)},
+      {pruebas:'x'.repeat(1401)},{nombre:'x\u0000y'},{nombre:'\ud800'}].map(campos=>({tipo:'despido',campos}))
+  ]) await assert.rejects(a.guardarDemanda(invalido));
+  assert.deepEqual(a.demanda,inicial);
+  assert.equal(api.llamadas.length,antes);
+});
+
+test('Los tres datos del perfil comparten el límite de 16 KiB de cifrado en lectura y escritura',async()=>{
+  const api=servidor(),a=crearPerfil({ventana:dispositivo().pestana(),enviar:api.enviar});
+  await a.crear('N');
+  const tramite={folio:'F'};
+  await a.guardarTramite(tramite);
+  const demanda={tipo:'despido',campos:{hechos:'𐐀'.repeat(1400),pruebas:'𐐀'.repeat(1400),
+    patron:'𐐀'.repeat(450),tribunal:'𐐀'.repeat(450),actividad:''}};
+  const capacidad=16*1024-16-Buffer.byteLength(JSON.stringify({nombre:'N',tramite,demanda}));
+  demanda.campos.actividad='𐐀'.repeat(Math.floor(capacidad/4))+'a'.repeat(capacidad%4);
+  await a.guardarDemanda(demanda);
+  const {paquete}=api.llamadas.at(-1).cuerpo;
+  assert.equal(Buffer.from(paquete.contenido,'base64url').length,16*1024);
+  await a.abrir(a.llave);
+  assert.deepEqual(a.demanda,demanda);
+  const mayor=structuredClone(demanda);
+  mayor.campos.actividad+='x';
+  const antes=api.llamadas.length;
+  await assert.rejects(a.guardarDemanda(mayor),/16 KB/);
+  await assert.rejects(a.guardar('NN'),/16 KB/);
+  await assert.rejects(a.guardarTramite({folio:'FF'}),/16 KB/);
+  assert.equal(api.llamadas.length,antes);
+  const acceso=api.llamadas[0].Authorization;
+  const {version}=api.registros.get(acceso);
+  api.registros.set(acceso,{version,paquete:await paqueteDePrueba(a.llave,version,{nombre:'N',tramite,demanda:mayor})});
+  await assert.rejects(a.abrir(a.llave),/verificar/);
+  assert.deepEqual(a.demanda,demanda);
+  assert.equal(a.nombre,'N');
+  assert.deepEqual(a.tramite,tramite);
+});
