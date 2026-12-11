@@ -34,6 +34,10 @@ El formulario no admite nombres, testimonios, documentos ni escritos libres. Cad
 
 Prueba «¿Qué dice el artículo 87 de la Ley Federal del Trabajo sobre el aguinaldo?». Abre la referencia para consultar la página del PDF oficial. La búsqueda legislativa usa una base independiente llamada `LEYES`. La edición del 11 de diciembre contiene 766 documentos federales y de Jalisco con 48,922 páginas con texto extraído. El índice conserva también material histórico, alterno y escaneado para revisar su procedencia. Al filtrar por estado del catálogo, tipo de documento y calidad del texto, quedan 759 documentos con 46,579 páginas consultables. Los directorios y las rutas de ayuda se mantienen en sus fichas específicas.
 
+En [Preparar mi escrito](https://mana-bot.fabricio-836.workers.dev/escrito/crear/) puedes redactar una solicitud para conocer el estado de un trámite. Escribe la oficina, el folio, la fecha y tu petición. Revisa el borrador y descarga el Word editable o el PDF con texto seleccionable. El formulario genera ambos archivos en el navegador con la misma versión del texto. El contenido del escrito se mantiene en memoria en esa pestaña. Ningún paso presenta la solicitud ante una autoridad.
+
+El generador integra [docx](https://github.com/dolanmiu/docx) y [pdfmake](https://github.com/bpampuch/pdfmake). La paginación puede variar entre los dos formatos. La presentación ante una oficina real requiere comprobar destinatario, anexos y vía de entrega.
+
 La [muestra de escrito](public/escrito/index.html) permite comparar una solicitud ficticia de seguimiento en Word editable y PDF. La oficina y el folio son de ejemplo.
 
 ## Desarrollo local
