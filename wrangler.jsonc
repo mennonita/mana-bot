@@ -8,7 +8,7 @@
   },
   "vars": {
     "OPENAI_MODEL": "gpt-6.2-sol",
-    "CHAT_CORPUS_REVISION": "2026-12-11.1"
+    "CHAT_CORPUS_REVISION": "2026-12-11.2"
   },
   "ratelimits": [
     {

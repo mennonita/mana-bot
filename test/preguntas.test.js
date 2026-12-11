@@ -6,7 +6,7 @@ import worker from '../src/index.js';
 
 function entorno() {
   const sqlite = new DatabaseSync(':memory:');
-  for (const file of ['datos.sql', 'fuentes.sql']) {
+  for (const file of ['datos.sql', 'fuentes.sql', 'fuentes-ampliadas.sql']) {
     sqlite.exec(readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
   }
   const env = {
@@ -71,6 +71,71 @@ test('Pregunta libre y seguimiento recuperan fichas sin exigir un caso y devuelv
   const rows = sqlite.prepare('SELECT * FROM chat_cuota').all();
   assert.equal(rows.length, 2);
   assert(rows.every(r => Object.keys(r).sort().join(',') === 'minuto,total' && r.total === 2));
+});
+
+test('La consulta pública recupera los nuevos canales de infancia y detenciones', async t => {
+  const { env } = entorno();
+  const consultas = [
+    {
+      pregunta: '¿Cómo reportar maltrato infantil por formulario en Jalisco?',
+      oracion: /formulario.*maltrato infantil/i, jurisdiccion: 'JAL',
+      url: 'https://difjalisco.gob.mx/reporte-maltrato-infantil-o-violencia-familiar'
+    },
+    {
+      pregunta: '¿Cómo consultar el Registro Nacional de Detenciones?',
+      oracion: /Registro Nacional de Detenciones/i, jurisdiccion: 'MX',
+      url: 'https://consultasdetenciones.sspc.gob.mx/'
+    }
+  ];
+  let consulta;
+  simular(t, (req, input) => {
+    assert.equal(req.tool_choice, 'auto');
+    assert(input.fichas.every(ficha => !/Alcance:|se verificó|verificación documental/i.test(ficha.oracion)));
+    const ficha = input.fichas.find(f => consulta.oracion.test(f.oracion) && f.jurisdiccion === consulta.jurisdiccion);
+    assert(ficha);
+    return { texto: 'FICHAS ' + ficha.numero };
+  });
+  for (consulta of consultas) {
+    const respuesta = await preguntar(env, { pregunta: consulta.pregunta });
+    assert.equal(respuesta.status, 200);
+    const mensaje = await respuesta.json();
+    assert.match(mensaje.texto, consulta.oracion);
+    assert.deepEqual(mensaje.fuentes.map(f => f.url), [consulta.url]);
+  }
+});
+
+test('Un seguimiento conserva la entidad indicada por la persona en cualquiera de los dos turnos anteriores', async t => {
+  const { env } = entorno();
+  simular(t, (req, input) => {
+    const ficha = input.fichas.find(f => f.jurisdiccion === 'JAL' && /formulario.*maltrato infantil/i.test(f.oracion));
+    assert(ficha);
+    return { texto: 'FICHAS ' + ficha.numero };
+  });
+  const historial = [{ pregunta: '¿Puedo reportar maltrato infantil al DIF de Jalisco?', respuesta: '¿Qué necesitas saber?' }];
+  for (const pregunta of ['¿Hay un formulario?', '¿Me das el formulario?']) {
+    const respuesta = await preguntar(env, { pregunta, historial });
+    assert.equal(respuesta.status, 200);
+    assert.equal((await respuesta.json()).fuentes[0].url, 'https://difjalisco.gob.mx/reporte-maltrato-infantil-o-violencia-familiar');
+    historial.push({ pregunta, respuesta: 'Revisa la página oficial.' });
+  }
+});
+
+test('Una consulta sobre Oaxaca excluye canales de Jalisco aunque el turno anterior mencione Guadalajara', async t => {
+  const { env } = entorno();
+  simular(t, (req, input) => {
+    assert.equal(req.tool_choice, 'auto');
+    assert(input.fichas.every(ficha => ficha.jurisdiccion === 'MX'));
+    const ficha = input.fichas.find(f => /debe comunicarlo de inmediato/i.test(f.oracion));
+    assert(ficha);
+    return { texto: 'FICHAS ' + ficha.numero };
+  });
+  const respuesta = await preguntar(env, {
+    pregunta: '¿Existe en Oaxaca el deber de reportar maltrato infantil?',
+    historial: [{ pregunta: '¿Cuál es el formulario de DIF en Guadalajara?', respuesta: '¿Qué pasó?' }]
+  });
+  assert.equal(respuesta.status, 200);
+  const mensaje = await respuesta.json();
+  assert.equal(mensaje.fuentes[0].url, 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LGDNNA.pdf#page=8');
 });
 
 test('Pregunta de otra materia usa búsqueda oficial mexicana y convierte anotaciones en referencias', async t => {

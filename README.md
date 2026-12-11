@@ -36,7 +36,7 @@ La interfaz usa HTML, CSS y JavaScript. El chat libre envía la pregunta y hasta
 
  Al pulsar **Explicar con IA**, el Worker busca en Cloudflare D1 los fragmentos oficiales del caso seleccionado. La búsqueda usa texto completo (FTS5), la jurisdicción y una revisión concreta del catálogo. OpenAI recibe los fragmentos recuperados y redacta una explicación breve. El servidor proporciona los enlaces oficiales para que la persona pueda abrirlos. Los canales de ayuda y el ejemplo preparado se pueden consultar aunque falle la búsqueda o la generación.
 
-El catálogo de esta demo contiene seis fichas en [fuentes.sql](fuentes.sql). Los derechos de la persona imputada se apoyan en una fuente nacional. Las instituciones y servicios del piloto corresponden a Jalisco. Para ampliar la cobertura, agrega las fuentes de la entidad y comprueba qué afirmaciones sustenta cada una antes de publicarlas. El formulario alimenta una cola de revisión separada.
+El catálogo activo contiene 19 fichas documentales de fuentes oficiales mexicanas en [fuentes-ampliadas.sql](fuentes-ampliadas.sql). Cubre detención y búsqueda de personas, corrupción, violencia contra las mujeres y protección de niñas, niños y adolescentes. Los derechos de la persona imputada se apoyan en una fuente nacional. Las instituciones y servicios del piloto corresponden a Jalisco. Para ampliar la cobertura, agrega las fuentes de la entidad y comprueba qué afirmaciones sustenta cada una antes de publicarlas. El formulario alimenta una cola de revisión separada.
 
 Para ejecutar el Worker usa Node.js 22.13 o posterior y npm desde la raíz del repositorio.
 
@@ -46,6 +46,7 @@ npm test
 npm run check
 npx wrangler d1 execute mana-bot-aportes --local --file=datos.sql
 npx wrangler d1 execute mana-bot-aportes --local --file=fuentes.sql
+npx wrangler d1 execute mana-bot-aportes --local --file=fuentes-ampliadas.sql
 npm run dev
 ```
 

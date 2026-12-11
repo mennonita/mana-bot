@@ -1,3 +1,6 @@
+import { opciones } from '../public/aportar/catalogo.js';
+
+export const CORPUS_REVISION = '2026-12-11.2';
 const DOMINIOS = ['gob.mx', 'scjn.gob.mx', 'diputados.gob.mx', 'cndh.org.mx', 'cedhj.org.mx'];
 const FUENTE_911 = {
   titulo: 'Gobierno de México · Número Único de Emergencias 911',
@@ -74,15 +77,31 @@ function terminos(text) {
   }
   return [...terms];
 }
+const OTROS_ESTADOS = new RegExp('\\b(?:' + opciones.estado
+  .filter(estado => estado !== 'Federal' && estado !== 'Jalisco')
+  .map(normalizar).concat(['cdmx', 'edomex']).join('|') + ')\\b');
+const JALISCO = /\b(?:jalisco|guadalajara|zapopan|san pedro tlaquepaque|puerto vallarta|tlajomulco|colotlan)\b/;
+function consultaEnJalisco(preguntas) {
+  for (const pregunta of preguntas) {
+    const texto = normalizar(pregunta);
+    if (OTROS_ESTADOS.test(texto)) return false;
+    if (JALISCO.test(texto)) return true;
+    // Un lugar nuevo que no reconocemos se resuelve con fuentes nacionales y búsqueda.
+    if (/\b(?:en|desde|otro estado|otra (?:ciudad|entidad))\b/.test(texto)) return false;
+  }
+  return false;
+}
 async function recuperar(env, input) {
   const preguntas = [input.pregunta, ...input.historial.map(turno => turno.pregunta).reverse()];
   const terms = [...new Set(preguntas.flatMap(terminos))].slice(0, 40);
   if (!terms.length) return [];
   // Solo tokens alfanuméricos entre comillas llegan al analizador FTS, siempre como parámetro.
   const match = terms.map(term => '"' + term + '"').join(' OR ');
+  // La base solo contiene rutas estatales de Jalisco. Otras ubicaciones usan fichas nacionales y búsqueda.
+  const enJalisco = consultaEnJalisco(preguntas);
   const { results } = await env.DB.prepare(
-    "SELECT titulo,url,jurisdiccion,claves,fragmento FROM fuentes_fts WHERE fuentes_fts MATCH ? AND revision=? ORDER BY bm25(fuentes_fts) LIMIT 5"
-  ).bind(match, env.CHAT_CORPUS_REVISION || '2026-12-11.1').all();
+    "SELECT titulo,url,jurisdiccion,claves,fragmento FROM fuentes_fts WHERE fuentes_fts MATCH ? AND revision=? AND jurisdiccion IN ('MX', ?) ORDER BY bm25(fuentes_fts) LIMIT 5"
+  ).bind(match, env.CHAT_CORPUS_REVISION || CORPUS_REVISION, enJalisco ? 'JAL' : 'MX').all();
   // Una coincidencia por ciudad o por palabras como «asesoría gratuita» no resuelve la materia.
   const temas = new Set(terms.filter(t => !GENERICOS.has(t)));
   if (!results.some(row => terminos(row.claves || '').some(t => temas.has(t)))) return [];

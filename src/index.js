@@ -1,28 +1,27 @@
 // Adapted from cloudflare/templates/llm-chat-app-template (MIT, see LICENSE).
 import { aportes } from './aportes.js';
-import { preguntas } from './preguntas.js';
+import { preguntas, CORPUS_REVISION } from './preguntas.js';
 
-const CORPUS_REVISION = '2026-12-11.1';
 const cases = new Map([
   ['detencion', {
     match: 'detencion OR defensa',
     evidence: {
-      'cnpp-113': { jurisdiccion: 'MX', url: 'https://www.diputados.gob.mx/LeyesBiblio/pdf/CNPP.pdf#page=32' },
-      'defensoria-jal': { jurisdiccion: 'JAL', url: 'https://misprogramas.jalisco.gob.mx/programas/panel/programa/229' }
+      'mx-cnpp-derechos-persona-imputada-detenida': { publicId: 'cnpp-113', jurisdiccion: 'MX', url: 'https://www.diputados.gob.mx/LeyesBiblio/pdf/CNPP.pdf#page=32' },
+      'mx-jal-procuraduria-social-defensa-penal': { publicId: 'defensoria-jal', jurisdiccion: 'JAL', url: 'https://misprogramas.jalisco.gob.mx/programas/panel/programa/229' }
     }
   }],
   ['cobro', {
     match: 'cobro OR denuncia OR queja',
     evidence: {
-      'fiscalia-jal': { jurisdiccion: 'JAL', url: 'https://fiscaliaanticorrupcion.jalisco.gob.mx/denuncia' },
-      'cedhj-queja': { jurisdiccion: 'JAL', url: 'https://cedhj.org.mx/formulario_queja' }
+      'mx-jal-fecc-denuncia-en-linea': { publicId: 'fiscalia-jal', jurisdiccion: 'JAL', url: 'https://fiscaliaanticorrupcion.jalisco.gob.mx/denuncia' },
+      'mx-jal-cedhj-queja-en-linea': { publicId: 'cedhj-queja', jurisdiccion: 'JAL', url: 'https://cedhj.org.mx/formulario_queja' }
     }
   }],
   ['violencia', {
     match: 'violencia OR proteccion',
     evidence: {
-      'cjm-servicios': { jurisdiccion: 'JAL', url: 'https://redcjm.jalisco.gob.mx/paginared_servicios' },
-      'cjm-sedes': { jurisdiccion: 'JAL', url: 'https://redcjm.jalisco.gob.mx/paginared_sedes' }
+      'mx-jal-violencia-mujeres-cjm-servicios': { publicId: 'cjm-servicios', jurisdiccion: 'JAL', url: 'https://redcjm.jalisco.gob.mx/paginared_servicios' },
+      'mx-jal-violencia-mujeres-cjm-guadalajara': { publicId: 'cjm-sedes', jurisdiccion: 'JAL', url: 'https://redcjm.jalisco.gob.mx/paginared_sedes' }
     }
   }]
 ]);
@@ -44,19 +43,19 @@ function isOfficialRow(row, expected) {
 
 async function retrieve(caseId, env) {
   const config = cases.get(caseId);
+  const expectedIds = Object.keys(config.evidence);
   const result = await env.DB.prepare(
     'SELECT id, caso, jurisdiccion, titulo, url, revision, claves, fragmento ' +
     'FROM fuentes_fts ' +
     'WHERE fuentes_fts MATCH ? AND caso = ? AND jurisdiccion IN (\'MX\', \'JAL\') AND revision = ? ' +
-    'ORDER BY bm25(fuentes_fts) LIMIT 2'
-  ).bind(config.match, caseId, CORPUS_REVISION).all();
+    'AND id IN (?, ?) ORDER BY bm25(fuentes_fts) LIMIT 2'
+  ).bind(config.match, caseId, CORPUS_REVISION, ...expectedIds).all();
   const rows = Array.isArray(result) ? result : result?.results;
-  const expectedIds = Object.keys(config.evidence);
   if (!Array.isArray(rows) || rows.length !== expectedIds.length) return null;
   if (new Set(rows.map(row => row.id)).size !== expectedIds.length) return null;
   if (expectedIds.some(id => !rows.some(row => row.id === id && isOfficialRow(row, config.evidence[id])))) return null;
   if (rows.some(row => row.caso !== caseId || !isOfficialRow(row, config.evidence[row.id]))) return null;
-  return rows;
+  return rows.map(row => ({ ...row, publicId: config.evidence[row.id].publicId }));
 }
 
 async function cacheKey(caseId, model, rows) {
@@ -70,7 +69,7 @@ async function cacheKey(caseId, model, rows) {
 }
 
 function responseSources(rows) {
-  return rows.map(({ id, titulo, url, jurisdiccion, revision }) => ({ id, titulo, url, jurisdiccion, revision }));
+  return rows.map(({ publicId, titulo, url, jurisdiccion, revision }) => ({ id: publicId, titulo, url, jurisdiccion, revision }));
 }
 
 async function explain(rows, env) {
