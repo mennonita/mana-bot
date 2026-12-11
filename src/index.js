@@ -1,4 +1,6 @@
 // Adapted from cloudflare/templates/llm-chat-app-template (MIT, see LICENSE).
+import { cuenta } from './cuenta.js';
+export { CuentaPerfil } from './cuenta.js';
 import { aportes, procesarRetirosPendientes } from './aportes.js';
 import { preguntas, CORPUS_REVISION } from './preguntas.js';
 import { ESTILO_HUMANIZER, formatearRespuesta } from './estilo.js';
@@ -140,6 +142,7 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if (pathname === '/api/cuenta') return cuenta(request, env);
     if (pathname === '/api/preguntas') return preguntas(request, env);
     if (pathname === '/api/aportes' || pathname === '/api/retirar') {
       return aportes(request, env, pathname === '/api/retirar');

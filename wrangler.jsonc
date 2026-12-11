@@ -50,5 +50,21 @@
     "crons": [
       "8 0 * * *"
     ]
-  }
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "CUENTAS",
+        "class_name": "CuentaPerfil"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "cuentas-v1",
+      "new_sqlite_classes": [
+        "CuentaPerfil"
+      ]
+    }
+  ]
 }
