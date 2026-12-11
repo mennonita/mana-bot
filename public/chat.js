@@ -39,15 +39,21 @@ explain.addEventListener('click', async () => {
   explain.disabled = true;
   result.textContent = 'Preparando una explicación…';
   try {
-    const response = await fetch('/api/chat', {
+    const caseId = activeCase;
+    const request = () => fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ caseId: activeCase }),
+      body: JSON.stringify({ caseId }),
       signal: controller.signal
     });
-    if (!response.ok) throw new Error();
+    let response = await request();
+    while (response.status === 202 && !controller.signal.aborted) {
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      response = await request();
+    }
+    if (!response.ok || response.status === 202) throw new Error();
     const answer = await response.json();
-    if (pending === controller && answer.text) result.textContent = 'Explicación de IA · ' + answer.text;
+    if (pending === controller && answer.text) result.textContent = (answer.cached ? 'Explicación de IA guardada · ' : 'Explicación de IA generada ahora · ') + answer.text;
   } catch {
     if (pending === controller) result.textContent = 'La IA no está disponible. Puedes consultar el ejemplo preparado y sus fuentes.';
   } finally {

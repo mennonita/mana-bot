@@ -116,3 +116,19 @@ dialog h2 { font: 500 2.1rem/1.1 Georgia, serif; }
   footer { align-items: flex-start; flex-direction: column; gap: 6px; }
   header { position: sticky; top: 0; z-index: 1; background: var(--paper); }
 }
+.contribution { display: block; font-weight: 650; margin-top: 22px; }
+.contribuir h1 { font-size: clamp(2.9rem, 6vw, 4.9rem); }
+.contribuir p + p { margin-top: 12px; }
+.hoja { background: white; border: 1px solid var(--edge); border-radius: 22px; padding: clamp(18px, 3vw, 36px); min-width: 0; }
+.hoja label { display: block; font-weight: 600; margin-bottom: 18px; }
+.hoja select, .hoja input {
+  margin-top: 5px; padding: 10px; color: var(--ink); background: white;
+  border: 1px solid #819c93; width: 100%; font: 400 1rem/1.4 Arial, sans-serif; border-radius: 8px;
+}
+.primary { background: var(--ink); color: white; border-radius: 12px; width: 100%; padding: 13px; margin-top: 16px; }
+.primary:disabled { opacity: .5; }
+.hoja details { font-size: .9rem; }
+#borrar, .hoja [role=status]:not(:empty) { margin-top: 15px; }
+#folio { overflow-wrap: anywhere; }
+#confirmacion a { display: block; margin-top: 12px; }
+@media (max-width: 760px) { .hoja { margin-top: 24px; } }

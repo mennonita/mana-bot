@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Comparte una maña · Maña Bot</title>
+  <link rel="stylesheet" href="../estilos.css">
+  <script type="module" src="./formulario.js"></script>
+</head>
+<body>
+  <header><div class="bar">
+    <div class="brand"><span aria-hidden="true">~</span>Maña Bot</div>
+    <a href="/">Volver a la demo</a>
+  </div></header>
+  <main class="contribuir">
+    <section>
+      <p class="eyebrow">Hackatón · México</p>
+      <h1>Comparte una maña<span>.</span></h1>
+      <p>¿Qué traba has visto en la práctica? Propón una salida legal para que el equipo investigue y verifique su fundamento.</p>
+      <p>Tu propuesta queda pendiente de revisión. Puedes enviar más de una.</p>
+    </section>
+    <section class="hoja">
+      <form id="aporte">
+        <label>¿Dónde ocurre?<select required name="estado"></select></label>
+        <label>Materia jurídica<select required name="materia"></select></label>
+        <label>¿Cuál es la traba?<select required name="barrera"></select></label>
+        <label>¿Qué opción propones investigar?<select required name="alternativa"></select></label>
+        <details id="aviso">
+          <summary>Aviso de privacidad de la demo</summary>
+          <p>El equipo de Maña Bot recibe estas cuatro selecciones y un folio aleatorio en una base privada de Cloudflare. Las usa para priorizar ejemplos, verificar fuentes y preparar pruebas del proyecto. El formulario no pide nombres, correos, archivos ni datos de casos. Los aportes se revisan antes de incorporarse y no se envían a OpenAI.</p>
+          <p>Cloudflare procesa información técnica de la conexión, como la dirección IP, para prestar el servicio. La tabla de aportes solo conserva las selecciones, el folio y el estado de revisión. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noreferrer">Privacidad de Cloudflare ↗</a></p>
+          <p>Guarda el folio de confirmación para retirar tu aporte. «Justicia a Mano, A.C.» es una organización ficticia del ejercicio. La demostración no ofrece representación jurídica.</p>
+        </details>
+        <button class="primary" type="submit" disabled>Enviar a revisión</button>
+      </form>
+      <div id="confirmacion" hidden>
+        <h2>Recibimos tu aporte</h2>
+        <p>Quedó pendiente de revisión. Guarda este folio para poder retirarlo.</p>
+        <p><code id="folio"></code></p>
+        <a href="./">Enviar otro aporte</a>
+      </div>
+      <p role="status" id="mensaje"></p>
+      <details id="retiro">
+        <summary>Retirar un aporte con mi folio</summary>
+        <form id="borrar">
+          <label>Folio de confirmación<input required name="folio" autocomplete="off" maxlength="36"></label>
+          <button type="submit" class="primary">Retirar mi aporte</button>
+          <p role="status" id="aviso-retiro"></p>
+        </form>
+      </details>
+    </section>
+  </main>
+</body>
+</html>

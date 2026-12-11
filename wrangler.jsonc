@@ -2,9 +2,28 @@
   "name": "mana-bot",
   "main": "src/index.js",
   "compatibility_date": "2026-09-01",
-  "assets": { "directory": "./public", "binding": "ASSETS" },
-  "vars": { "OPENAI_MODEL": "gpt-6.2-sol" },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "vars": {
+    "OPENAI_MODEL": "gpt-6.2-sol"
+  },
   "ratelimits": [
-    { "name": "CHAT_LIMIT", "namespace_id": "7214", "simple": { "limit": 6, "period": 60 } }
+    {
+      "name": "FORM_LIMIT",
+      "namespace_id": "7215",
+      "simple": {
+        "limit": 600,
+        "period": 60
+      }
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mana-bot-aportes",
+      "database_id": "10584ae9-f947-46cf-b833-b0b4b46fd913"
+    }
   ]
 }

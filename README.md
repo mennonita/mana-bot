@@ -6,6 +6,8 @@
 
 ## Prueba la demo del hackatón
 
+Abre la [demo pública de Maña Bot](https://mana-bot.fabricio-836.workers.dev/). Para probar los ejemplos sin conexión, sigue estos pasos.
+
 1. Descarga el ZIP desde **Code → Download ZIP** y descomprímelo.
 2. Abre **public/index.html** en un navegador. Los ejemplos funcionan sin instalar programas, abrir una cuenta o configurar una clave de IA.
 3. Elige un caso y despliega la pregunta de seguimiento. Para consultar las fuentes oficiales necesitarás conexión a internet.
@@ -24,29 +26,25 @@ La página incluye un acceso directo a la [Procuraduría de Protección de Niña
 
 ## Participa con una maña
 
-Invitamos a las y los abogados del hackatón a compartir un ejemplo ficticio con el equipo y a revisar aportaciones de su especialidad. Una ficha útil incluye los siguientes datos.
+El [formulario del hackatón](https://mana-bot.fabricio-836.workers.dev/aportar/) recibe propuestas de toda la República. Elige estado, materia, barrera y alternativa legal entre opciones de catálogo. Guarda el folio que aparece al enviar para poder retirar tu aportación. El aviso se puede consultar antes del envío. En el escenario puedes proyectar el [QR del formulario](docs/qr-aportes.png).
 
-- Estado, municipio cuando corresponda, fuero y materia.
-- Una barrera concreta y cómo puede reconocerla la persona.
-- Primer paso legal y seguro, una alternativa gratuita y la institución a la que puede acudir.
-- Fuente oficial y fecha en que se consultó.
-
-Protege la confidencialidad de tus clientes. Evita publicar datos personales, documentos o relatos identificables. La propuesta es revisar cada ficha con profesionales de la materia antes de usarla como referencia o caso de prueba.
+El formulario no admite nombres, testimonios, documentos ni escritos libres. Cada aportación queda pendiente de revisión en una base privada y no se envía a OpenAI. Para la siguiente etapa proponemos que profesionales de la materia contrasten las alternativas con fuentes oficiales antes de ampliar las fichas.
 
 ## Desarrollo local
 
 La interfaz usa HTML, CSS y JavaScript. El Worker acepta un identificador de caso y puede pedir a OpenAI una explicación adicional a partir de una ficha predefinida. Cada respuesta de IA se identifica en pantalla. Las fuentes y teléfonos de la demo están definidos en el HTML.
 
-Para ejecutar el Worker usa Node.js 22 o posterior y npm desde la raíz del repositorio.
+Para ejecutar el Worker usa Node.js 22.13 o posterior y npm desde la raíz del repositorio.
 
 ```sh
 npm ci
 npm test
 npm run check
+npx wrangler d1 execute mana-bot-aportes --local --file=datos.sql
 npm run dev
 ```
 
-Abre la URL local que muestra Wrangler. Las pruebas usan respuestas simuladas y la verificación de compilación ejecuta una publicación en seco. Para activar **Explicar con IA**, configura `OPENAI_API_KEY` en un archivo local `.dev.vars` excluido de Git y reinicia el servidor. Verifica el acceso al modelo indicado en `wrangler.jsonc`. Las llamadas reales consumen la cuota del proyecto. [API Responses](https://developers.openai.com/api/reference/resources/responses/methods/create) · [Secretos del Worker](https://developers.cloudflare.com/workers/configuration/secrets/)
+Abre la URL local que muestra Wrangler. Las pruebas usan respuestas simuladas y la verificación de compilación ejecuta una publicación en seco. Para activar **Explicar con IA**, configura `OPENAI_API_KEY` como secreto de producción del Worker en Cloudflare. El navegador nunca necesita la clave. Para desarrollo local puedes omitirla. Verifica el acceso al modelo indicado en `wrangler.jsonc`. Las llamadas reales consumen la cuota del proyecto. [API Responses](https://developers.openai.com/api/reference/resources/responses/methods/create) · [Secretos del Worker](https://developers.cloudflare.com/workers/configuration/secrets/)
 
 ## Evolución prevista
 
