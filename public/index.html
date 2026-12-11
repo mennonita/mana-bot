@@ -2,106 +2,136 @@
 <html lang="es-MX">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#faf7ef">
+  <meta name="description" content="Escribe tu pregunta jurídica, lee tu orientación y consulta las fuentes oficiales.">
   <title>Maña Bot · Orientación jurídica gratuita</title>
-  <link rel="stylesheet" href="./estilos.css">
+  <link rel="icon" href="./identidad/avatar.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./identidad/tokens.css">
+  <link rel="stylesheet" href="./consulta.css">
   <script defer src="./chat.js"></script>
 </head>
 <body>
-  <header>
-    <div class="bar">
-      <div class="brand"><span aria-hidden="true">~</span>Maña Bot</div>
-      <div class="utilities">
-        <button id="about" type="button">El proyecto</button>
-        <a class="exit" href="https://www.google.com.mx/" rel="noreferrer">Salir rápido ↗</a>
-      </div>
+  <a class="skip" href="#contenido">Saltar a la consulta</a>
+  <header class="site-head">
+    <div class="shell masthead">
+      <a class="signature" href="./" aria-label="Maña Bot, inicio">
+        <img src="./identidad/logo.svg" alt="Maña Bot" width="144" height="54">
+        <span>Orientación jurídica gratuita</span>
+      </a>
+      <nav class="utilities" aria-label="Ayuda y seguridad">
+        <a href="./ayuda/">Ayuda urgente</a>
+        <a href="https://www.google.com.mx/" rel="noreferrer">Salir rápido <span aria-hidden="true">↗</span></a>
+      </nav>
     </div>
   </header>
-  <main>
-    <section class="question-hero" aria-labelledby="page-title">
-      <p class="eyebrow">Orientación jurídica gratuita</p>
-      <h1 id="page-title">¿Qué está <br>pasando<span>?</span></h1>
-      <p class="intro">Escribe tu pregunta para explorar tus opciones. También puedes probar un caso ficticio de Jalisco.</p>
-      <section id="preguntar" class="question-box" aria-labelledby="question-heading">
-        <h2 id="question-heading">¿En qué necesitas orientación?</h2>
-        <p class="privacy-note" id="question-privacy">Para orientación jurídica, tu pregunta se envía a OpenAI. Los borradores y aportes se quedan fuera de ese historial.</p>
-        <div id="question-composer" role="group" aria-label="Escribir en el chat">
-          <label for="question-input">Escribe tu mensaje</label>
-          <textarea id="question-input" maxlength="2000" rows="3" aria-describedby="question-privacy" placeholder="Cuéntame qué necesitas. Evita nombres y datos personales."></textarea>
-          <p class="composer-hint">Enter envía · Shift + Enter agrega un renglón</p>
-          <div class="question-actions">
-            <button id="send-question" class="question-primary" type="button">Enviar</button>
-            <button id="clear-chat" class="question-clear" type="button" aria-label="Borrar la conversación de esta pantalla">Borrar conversación local</button>
+
+  <main id="contenido" class="shell">
+    <h1 class="visually-hidden">Orientación jurídica gratuita en México</h1>
+    <div class="consultation" id="consultation" data-view="entry">
+      <section id="preguntar" class="editor" aria-labelledby="question-label">
+        <div id="question-composer" role="group" aria-labelledby="question-label">
+          <h2 class="editor-title"><label id="question-label" for="question-input">Tu pregunta</label></h2>
+          <textarea id="question-input" maxlength="2000" rows="4" aria-describedby="question-privacy" placeholder="Cuéntanos qué pasó y qué quieres saber."></textarea>
+          <p class="field-error" id="question-error" hidden>Escribe tu pregunta para consultar.</p>
+          <p class="privacy-note" id="question-privacy">Evita incluir nombres o datos personales. Las consultas jurídicas se envían a OpenAI. <a href="./privacidad/">Datos de la consulta</a></p>
+          <div class="editor-actions">
+            <button id="send-question" class="button button-primary" type="button">Consultar <span aria-hidden="true">→</span></button>
           </div>
         </div>
-        <p id="question-status" role="status" aria-live="polite" aria-atomic="true"></p>
-        <p><a href="#escrito">Preparar un escrito para consultar mi trámite →</a></p>
       </section>
-    </section>
-    <section id="conversation" tabindex="-1" aria-label="Conversación de ejemplo">
-      <div class="topline"><strong>Maña Bot</strong><span id="conversation-label">Ejemplo preparado</span></div>
-      <div id="chat-thread" class="chat-thread" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversación de orientación" hidden></div>
-      <a id="continue-question" class="continue-question" href="#preguntar" hidden>Seguir preguntando ↑</a>
-      <article id="detencion">
+      <p class="visually-hidden" id="question-status" role="status" aria-atomic="true"></p>
+      <noscript><p class="notice">Activa JavaScript para consultar. Los canales de <a href="./ayuda/">ayuda urgente</a> están disponibles.</p></noscript>
+
+      <aside class="submitted" id="submitted" aria-labelledby="submitted-label" hidden>
+        <h2 id="submitted-label">Tu pregunta</h2>
+        <p id="submitted-text"></p>
+        <button class="text-button" type="button" id="edit-question">Editar pregunta</button>
+      </aside>
+      <figure class="welcome-art" aria-hidden="true">
+        <img src="./identidad/familia.webp" alt="" width="900" height="675" loading="lazy" decoding="async">
+      </figure>
+
+      <section id="conversation" class="conversation" tabindex="-1" aria-labelledby="conversation-label" hidden>
+        <div class="response-tools">
+          <p id="conversation-label" class="section-label">Orientación</p>
+          <button type="button" id="edit-mobile" class="text-button">Editar pregunta</button>
+        </div>
+        <div id="chat-thread" class="chat-thread" hidden>
+          <div id="current-turn"></div>
+          <details id="turn-history" class="turn-history" hidden>
+            <summary>Mensajes anteriores</summary>
+            <div id="previous-turns"></div>
+          </details>
+        </div>
+      <article id="detencion" tabindex="-1" hidden>
         <h2>Se llevaron a mi hermano. No sabemos dónde está y no tenemos para un abogado.</h2>
-        <p>Si desconocen su paradero, pueden <a href="https://consultasdetenciones.sspc.gob.mx/">consultar el Registro Nacional de Detenciones</a> y acudir de inmediato a la <a href="https://comisiondebusqueda.jalisco.gob.mx/">Comisión de Búsqueda de Jalisco</a>. Un registro sin resultados no descarta la detención.</p>
+        <p>Si desconocen su paradero, pueden <a href="https://consultasdetenciones.sspc.gob.mx/" target="_blank" rel="noopener noreferrer">consultar el Registro Nacional de Detenciones</a> y acudir de inmediato a la <a href="https://comisiondebusqueda.jalisco.gob.mx/" target="_blank" rel="noopener noreferrer">Comisión de Búsqueda de Jalisco</a>. Un registro sin resultados no descarta la detención.</p>
         <p>En una detención penal, la persona adulta imputada tiene derecho a conocer el motivo, guardar silencio y comunicarse con un familiar y con su defensa.</p>
         <details><summary>¿Cómo pido ayuda gratuita?</summary>
-          <p>Puedes preguntar «¿A disposición de qué autoridad está y cómo puede pedir un defensor público?». Si el asunto es local, consulta la <a href="https://misprogramas.jalisco.gob.mx/programas/panel/programa/229">Defensoría Pública de Jalisco</a>. Si es federal, consulta el <a href="https://ifdp.oaj.gob.mx/conocenos?data=delegaciones">directorio federal</a>.</p>
+          <p>Puedes preguntar «¿A disposición de qué autoridad está y cómo puede pedir un defensor público?». Si el asunto es local, consulta la <a href="https://misprogramas.jalisco.gob.mx/programas/panel/programa/229" target="_blank" rel="noopener noreferrer">Defensoría Pública de Jalisco</a>. Si es federal, consulta el <a href="https://ifdp.oaj.gob.mx/conocenos?data=delegaciones" target="_blank" rel="noopener noreferrer">directorio federal</a>.</p>
         </details>
-        <div class="sources"><a href="https://www.diputados.gob.mx/LeyesBiblio/pdf/CNPP.pdf#page=32">CNPP, art. 113 ↗</a><a href="https://www.diputados.gob.mx/LeyesBiblio/pdf/CPEUM.pdf#page=25">Constitución, art. 20 B ↗</a></div>
+        <div class="sources"><a href="https://www.diputados.gob.mx/LeyesBiblio/pdf/CNPP.pdf#page=32" target="_blank" rel="noopener noreferrer">CNPP, art. 113 ↗</a><a href="https://www.diputados.gob.mx/LeyesBiblio/pdf/CPEUM.pdf#page=25" target="_blank" rel="noopener noreferrer">Constitución, art. 20 B ↗</a></div>
       </article>
-      <article id="cobro">
+      <article id="cobro" tabindex="-1" hidden>
         <h2>Un policía me dice que por dinero deja salir a mi hermano. ¿Qué hago?</h2>
         <p>Es una señal de posible abuso. Cuida tu seguridad y evita confrontaciones. Ante peligro inmediato llama al <a href="tel:911">911</a> si es seguro hacerlo.</p>
-        <p>Para conseguir defensa sin pagar a un particular, puedes pedir orientación a la <a href="https://misprogramas.jalisco.gob.mx/programas/panel/programa/229">Defensoría Pública de Jalisco</a> sobre un asunto penal local.</p>
+        <p>Para conseguir defensa sin pagar a un particular, puedes pedir orientación a la <a href="https://misprogramas.jalisco.gob.mx/programas/panel/programa/229" target="_blank" rel="noopener noreferrer">Defensoría Pública de Jalisco</a> sobre un asunto penal local.</p>
         <details><summary>¿Dónde puedo reportarlo?</summary>
           <p>La Fiscalía Anticorrupción recibe denuncias de posibles hechos de corrupción. Para quejas por posibles violaciones de derechos humanos de autoridades locales, está la Comisión Estatal de Derechos Humanos Jalisco.</p>
         </details>
-        <div class="sources"><a href="https://fiscaliaanticorrupcion.jalisco.gob.mx/denuncia">Denuncia ante Fiscalía ↗</a><a href="https://cedhj.org.mx/formulario_queja">Queja ante CEDHJ ↗</a></div>
+        <div class="sources"><a href="https://fiscaliaanticorrupcion.jalisco.gob.mx/denuncia" target="_blank" rel="noopener noreferrer">Denuncia ante Fiscalía ↗</a><a href="https://cedhj.org.mx/formulario_queja" target="_blank" rel="noopener noreferrer">Queja ante CEDHJ ↗</a></div>
       </article>
-      <article id="violencia">
+      <article id="violencia" tabindex="-1" hidden>
         <h2>Mi pareja me amenaza y controla mi dinero. ¿Dónde puedo pedir ayuda sin pagar?</h2>
         <p><strong>Si hay peligro ahora</strong>, llama al <a href="tel:911">911</a> si puedes hacerlo con seguridad. En Jalisco puedes decir «Código Violeta».</p>
         <p>El Centro de Justicia para las Mujeres de Guadalajara ofrece atención gratuita las 24 horas. Llama al <a href="tel:+523336681880">33 3668 1880</a>, extensión 2. Puedes preguntar por apoyo psicológico, asesoría jurídica y medidas de protección.</p>
         <details><summary>¿Y si revisan mi teléfono?</summary>
           <p>Si es posible, usa otro dispositivo al que esa persona no tenga acceso. «Salir rápido» abre otra página. La visita puede seguir en tu historial.</p>
         </details>
-        <div class="sources"><a href="https://redcjm.jalisco.gob.mx/">Servicios de la Red CJM ↗</a><a href="https://redcjm.jalisco.gob.mx/paginared_sedes">Sedes y teléfonos ↗</a></div>
+        <div class="sources"><a href="https://redcjm.jalisco.gob.mx/" target="_blank" rel="noopener noreferrer">Servicios de la Red CJM ↗</a><a href="https://redcjm.jalisco.gob.mx/paginared_sedes" target="_blank" rel="noopener noreferrer">Sedes y teléfonos ↗</a></div>
       </article>
-      <div id="extra" hidden>
-        <button id="explain" type="button">Explicar con IA</button>
-        <p id="result" role="status"></p>
-        <section id="response-sources" aria-label="Fuentes oficiales consultadas" hidden>
-          <h3>Fuentes oficiales consultadas</h3>
-          <ul id="sources-list"></ul>
-        </section>
-      </div>
-    </section>
-    <section id="examples" class="examples" aria-labelledby="examples-heading">
-      <h2 id="examples-heading">O prueba un caso ficticio</h2>
-      <p class="examples-intro">Situaciones de ejemplo para explorar algunas opciones en Jalisco.</p>
-      <nav aria-label="Casos de ejemplo">
-        <button type="button" data-case="detencion" aria-pressed="true">Detuvieron a un familiar</button>
-        <button type="button" data-case="cobro" aria-pressed="false">Me piden una mordida</button>
-        <button type="button" data-case="violencia" aria-pressed="false">Mi pareja me amenaza</button>
+        <div id="extra" hidden>
+          <button type="button" id="explain" class="button button-secondary">Explicar con IA</button>
+          <p id="result" role="status"></p>
+          <section id="response-sources" aria-labelledby="response-source-title" hidden>
+            <h3 id="response-source-title">Fuentes oficiales</h3>
+            <ul id="sources-list"></ul>
+          </section>
+        </div>
+        <div class="result-actions">
+          <a id="continue-question" class="button button-secondary" href="#preguntar" hidden>Continuar consulta</a>
+          <button id="clear-chat" class="text-button" type="button" hidden>Borrar conversación</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="extras">
+      <nav class="service-links" aria-label="Otras opciones">
+        <a href="#escrito"><span>Preparar un escrito</span><span aria-hidden="true">→</span></a>
+        <a href="#aportar"><span>Comparte una maña</span><span aria-hidden="true">→</span></a>
       </nav>
-      <details class="infancia">
-        <summary>¿Hay una niña, niño o adolescente en riesgo?</summary>
-        <p>Si hay peligro inmediato, llama al <a href="tel:911">911</a> si puedes hacerlo con seguridad. Para orientación sobre maltrato infantil, contacta al DIF Jalisco al <a href="tel:+523330308200">33 3030 8200</a>, extensión 7114.</p>
-        <a href="https://difjalisco.gob.mx/quienes-somos/directorio/Procuradur%C3%ADa-de-Protecci%C3%B3n-de-Ni%C3%B1as%2C-Ni%C3%B1os-y-Adolescentes-del-Estado-de-Jalisco">Directorio del DIF Jalisco ↗</a>
+      <details class="examples" id="examples">
+        <summary>Probar un caso ficticio</summary>
+        <div class="example-list">
+          <button type="button" class="button button-secondary" data-case="detencion" aria-pressed="false">Detuvieron a un familiar</button>
+          <button type="button" class="button button-secondary" data-case="cobro" aria-pressed="false">Me piden una mordida</button>
+          <button type="button" class="button button-secondary" data-case="violencia" aria-pressed="false">Mi pareja me amenaza</button>
+        </div>
       </details>
-      <div class="contribution-links"><a class="contribution" href="#aportar">Comparte una maña →</a><a class="contribution" href="#retirar">Retirar un aporte</a></div>
-    </section>
+    </div>
   </main>
-  <footer><span>Demo con casos ficticios · Información general</span><a href="tel:911">Emergencias · 911</a></footer>
-  <dialog aria-labelledby="mission">
-    <div class="dialog-close"><button id="close-about" type="button" aria-label="Cerrar">×</button></div>
-    <h2 id="mission">Tus derechos, aunque no tengas palancas.</h2>
-    <p>Queremos que cualquier persona en México pueda encontrar orientación jurídica gratuita. Empezamos con ejemplos de Jalisco.</p>
-    <p>¿Ejerces el derecho? Comparte con el equipo del hackatón una barrera que conozcas, dónde ocurre, una vía legal para resolverla y su fuente. Usa ejemplos ficticios sin datos de clientes. Cada aporte requiere revisión antes de incorporarse.</p>
-    <p>La demo ofrece información general. Para evaluar tu caso, acude a una persona profesional del derecho.</p>
-  </dialog>
+
+  <footer class="site-foot">
+    <div class="shell footer-grid">
+      <p>Información jurídica general</p>
+      <nav aria-label="Información sobre Maña Bot">
+        <a href="./proyecto/">El proyecto</a>
+        <a href="./privacidad/">Datos de la consulta</a>
+        <a href="#retirar">Retirar un aporte</a>
+      </nav>
+    </div>
+  </footer>
 </body>
 </html>
