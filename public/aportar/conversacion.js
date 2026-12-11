@@ -249,6 +249,11 @@ export function crearAportes(dependencias = {}) {
       });
       if (epoch !== estado.epoch) return null;
       if (!respuesta?.ok) throw new Error('falló el retiro');
+      if (respuesta.status === 202) {
+        estado.controlador = null;
+        estado.flujo = 'withdraw-retry';
+        return mensaje('Registré tu solicitud de retiro. La eliminación sigue pendiente. Conserva tu folio como comprobante. Puedes decir “Reintentar” para consultar de nuevo o “Cancelar” para salir.');
+      }
       estado.controlador = null;
       estado.flujo = null;
       estado.folio = null;
