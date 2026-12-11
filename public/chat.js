@@ -1,11 +1,8 @@
+import { crearConversacion } from './conversacion.js';
+
 const buttons = document.querySelectorAll('[data-case]');
 const panel = document.querySelector('#conversation');
-const extra = document.querySelector('#extra');
-const explain = document.querySelector('#explain');
-const result = document.querySelector('#result');
-const sourcePanel = document.querySelector('#response-sources');
-const sourceList = document.querySelector('#sources-list');
-const questionForm = document.querySelector('#question-form');
+const questionComposer = document.querySelector('#question-composer');
 const questionInput = document.querySelector('#question-input');
 const sendQuestionButton = document.querySelector('#send-question');
 const clearChatButton = document.querySelector('#clear-chat');
@@ -13,72 +10,31 @@ const questionStatus = document.querySelector('#question-status');
 const chatThread = document.querySelector('#chat-thread');
 const conversationLabel = document.querySelector('#conversation-label');
 const continueQuestionLink = document.querySelector('#continue-question');
-const officialSources = {
-  detencion: {
-    'cnpp-113': { url: 'https://www.diputados.gob.mx/LeyesBiblio/pdf/CNPP.pdf#page=32', jurisdiccion: 'MX' },
-    'defensoria-jal': { url: 'https://misprogramas.jalisco.gob.mx/programas/panel/programa/229', jurisdiccion: 'JAL' }
-  },
-  cobro: {
-    'fiscalia-jal': { url: 'https://fiscaliaanticorrupcion.jalisco.gob.mx/denuncia', jurisdiccion: 'JAL' },
-    'cedhj-queja': { url: 'https://cedhj.org.mx/formulario_queja', jurisdiccion: 'JAL' }
-  },
-  violencia: {
-    'cjm-servicios': { url: 'https://redcjm.jalisco.gob.mx/paginared_servicios', jurisdiccion: 'JAL' },
-    'cjm-sedes': { url: 'https://redcjm.jalisco.gob.mx/paginared_sedes', jurisdiccion: 'JAL' }
-  }
+const localConversation = crearConversacion();
+const intentosEnlace = {
+  escrito: 'Quiero preparar un escrito de seguimiento para mi trámite.',
+  aportar: 'Quiero compartir una maña.',
+  retirar: 'Quiero retirar una aportación.'
 };
+const cambiarAOrientacion = 'Cambiar a orientación jurídica';
+const tiposBloque = new Set(['titulo', 'aviso', 'normal']);
 let activeCase = 'detencion';
-let pending;
 let successfulTurns = [];
 let activeQuestionController;
 let activeQuestionTimer;
-let aiChatAvailable = false;
+let routingTurn = false;
+let conversationEpoch = 0;
+let draftRevision = 0;
+let lastLocationIntentUrl = '';
 
-document.querySelector('#about').onclick = () => document.querySelector('dialog').showModal();
-
-function clearOutput() {
-  result.textContent = '';
-  sourceList.replaceChildren();
-  sourcePanel.hidden = true;
-}
-
-function renderSources(sources, caseId) {
-  const allowed = officialSources[caseId] || {};
-  if (!Array.isArray(sources) || sources.length !== 2 || new Set(sources.map(source => source?.id)).size !== 2) return false;
-  const nodes = [];
-  for (const source of sources) {
-    const expected = allowed[source?.id];
-    const canonicalUrl = expected?.url;
-    let url;
-    try {
-      url = new URL(source.url);
-    } catch {
-      return false;
-    }
-    if (typeof source?.titulo !== 'string' || !source.titulo.trim() || !canonicalUrl || url.protocol !== 'https:' || url.href !== canonicalUrl || url.username || url.password || source.jurisdiccion !== expected.jurisdiccion) return false;
-    const item = document.createElement('li');
-    const link = document.createElement('a');
-    link.href = url.href;
-    link.rel = 'noreferrer';
-    link.textContent = source.titulo;
-    const jurisdiction = document.createElement('span');
-    jurisdiction.className = 'source-jurisdiction';
-    jurisdiction.textContent = expected.jurisdiccion === 'MX' ? 'México' : 'Jalisco';
-    item.append(link, jurisdiction);
-    nodes.push(item);
-  }
-  sourceList.replaceChildren(...nodes);
-  sourcePanel.hidden = false;
-  return true;
-}
-
+document.querySelector('#about').addEventListener('click', () => document.querySelector('dialog').showModal());
+document.querySelector('#close-about').addEventListener('click', () => document.querySelector('dialog').close());
 
 function showQuestionChat() {
   panel.classList.add('chat-mode');
-  panel.setAttribute('aria-label', 'Conversación de orientación');
-  conversationLabel.textContent = 'Conversación de orientación';
+  panel.setAttribute('aria-label', 'Conversación');
+  conversationLabel.textContent = 'Conversación';
   for (const article of panel.querySelectorAll('article[id]')) article.hidden = true;
-  extra.hidden = true;
   chatThread.hidden = false;
   continueQuestionLink.hidden = false;
 }
@@ -90,7 +46,6 @@ function showExampleMode() {
   chatThread.hidden = true;
   continueQuestionLink.hidden = true;
   for (const article of panel.querySelectorAll('article[id]')) article.hidden = article.id !== activeCase;
-  extra.hidden = !aiChatAvailable;
 }
 
 function scrollQuestionTurnIntoView(turn) {
@@ -104,9 +59,9 @@ continueQuestionLink.addEventListener('click', () => {
 });
 
 function setQuestionBusy(busy) {
-  questionForm.setAttribute('aria-busy', String(busy));
+  questionComposer.setAttribute('aria-busy', String(busy));
   sendQuestionButton.disabled = busy;
-  for (const button of chatThread.querySelectorAll('.retry-turn')) button.disabled = busy;
+  for (const button of chatThread.querySelectorAll('.retry-turn, .chat-option')) button.disabled = busy;
 }
 
 function createQuestionTurn(question) {
@@ -128,12 +83,14 @@ function createQuestionTurn(question) {
   const botLabel = document.createElement('strong');
   botLabel.textContent = 'Maña Bot';
   const responseKind = document.createElement('span');
-  responseKind.textContent = 'Orientación general';
+  responseKind.textContent = 'Preparando respuesta';
   responseHeader.append(botLabel, responseKind);
 
   const answerText = document.createElement('div');
   answerText.className = 'chat-answer is-pending';
-  answerText.textContent = 'Buscando en fuentes oficiales…';
+  answerText.setAttribute('role', 'status');
+  answerText.setAttribute('aria-live', 'polite');
+  answerText.textContent = 'Revisando tu mensaje…';
   const sourcePanel = document.createElement('section');
   sourcePanel.className = 'chat-sources';
   sourcePanel.hidden = true;
@@ -207,6 +164,155 @@ function appendTextWithCitations(target, text, sources) {
   }
 }
 
+function appendPlainText(target, text) {
+  for (const block of text.split(/\r?\n[ \t]*\r?\n+/u)) {
+    if (!block.trim()) continue;
+    const paragraph = document.createElement('p');
+    paragraph.textContent = block;
+    target.append(paragraph);
+  }
+}
+
+function normalizeDraftBlocks(value) {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 30) return null;
+  const blocks = value.map(block => {
+    if (!block || !tiposBloque.has(block.tipo) || typeof block.texto !== 'string' || !block.texto.trim()) return null;
+    return { tipo: block.tipo, texto: block.texto };
+  });
+  return blocks.every(Boolean) ? blocks : null;
+}
+
+function invalidatePreviousDrafts() {
+  for (const controls of chatThread.querySelectorAll('.draft-downloads')) {
+    controls.classList.add('is-previous');
+    for (const button of controls.querySelectorAll('button')) button.disabled = true;
+    const note = controls.querySelector('.draft-version-note');
+    if (note) note.textContent = 'Versión anterior. Revisa la vista previa más reciente para descargar.';
+  }
+}
+
+async function downloadDraft(formato, bloques, revision, button, status) {
+  if (button.disabled) return;
+  button.disabled = true;
+  status.textContent = 'Preparando el archivo en este dispositivo…';
+  try {
+    const motor = await import('./escrito/crear/motor.js');
+    if (typeof motor.exportarEscrito !== 'function') throw new TypeError('No está disponible exportarEscrito.');
+    const blob = await motor.exportarEscrito(formato, bloques);
+    if (revision !== draftRevision) return;
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = formato === 'docx' ? 'borrador-maña-bot.docx' : 'borrador-maña-bot.pdf';
+    anchor.hidden = true;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    status.textContent = 'Archivo descargado. Revisa el documento antes de usarlo.';
+  } catch {
+    if (revision === draftRevision) {
+      status.textContent = 'No se pudo preparar el archivo. Revisa la vista previa e inténtalo de nuevo.';
+      button.disabled = false;
+    }
+  }
+}
+
+function renderDraftPreview(target, rawBlocks, turn) {
+  const bloques = normalizeDraftBlocks(rawBlocks);
+  if (!bloques) return;
+  invalidatePreviousDrafts();
+  const revision = ++draftRevision;
+  const preview = document.createElement('section');
+  preview.className = 'chat-document-preview';
+  preview.setAttribute('aria-label', 'Vista previa del escrito');
+  const heading = document.createElement('h4');
+  heading.textContent = 'Vista previa del escrito';
+  const documentBody = document.createElement('div');
+  documentBody.className = 'chat-document';
+  for (const block of bloques) {
+    const node = block.tipo === 'titulo' ? document.createElement('h5') : document.createElement('p');
+    node.className = 'document-block document-' + block.tipo;
+    node.textContent = block.texto;
+    documentBody.append(node);
+  }
+  const controls = document.createElement('div');
+  controls.className = 'draft-downloads';
+  controls.setAttribute('aria-label', 'Descargar el borrador');
+  const note = document.createElement('p');
+  note.className = 'draft-version-note';
+  note.textContent = 'Vista previa actual. Los archivos se preparan en este dispositivo.';
+  controls.append(note);
+  const status = document.createElement('p');
+  status.className = 'draft-download-status';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  const word = document.createElement('button');
+  word.type = 'button';
+  word.textContent = 'Descargar Word';
+  const pdf = document.createElement('button');
+  pdf.type = 'button';
+  pdf.textContent = 'Descargar PDF';
+  word.addEventListener('click', () => downloadDraft('docx', bloques, revision, word, status));
+  pdf.addEventListener('click', () => downloadDraft('pdf', bloques, revision, pdf, status));
+  controls.append(word, pdf, status);
+  preview.append(heading, documentBody, controls);
+  target.append(preview);
+  turn.classList.add('has-draft-preview');
+}
+
+function renderLocalOptions(target, options) {
+  if (!Array.isArray(options) || !options.length) return;
+  const container = document.createElement('div');
+  container.className = 'chat-options';
+  container.setAttribute('aria-label', 'Opciones de respuesta');
+  for (const option of options.slice(0, 5)) {
+    if (typeof option !== 'string' || !option.trim()) continue;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'chat-option';
+    button.textContent = option;
+    button.addEventListener('click', () => {
+      if (option === cambiarAOrientacion) {
+        localConversation.desactivar();
+        sendTurn(option, { localOnly: true, textoRespuesta: 'Listo. Escribe tu pregunta jurídica y la revisaré con fuentes oficiales. Los mensajes del borrador o aporte no forman parte de esa consulta.' });
+      } else {
+        sendTurn(option);
+      }
+    });
+    container.append(button);
+  }
+  if (container.childElementCount) target.append(container);
+}
+
+function renderLocalResponse(response, references) {
+  showQuestionChat();
+  references.answerText.replaceChildren();
+  references.answerText.classList.remove('is-pending');
+  references.responseKind.textContent = response.flujo === 'escrito'
+    ? 'Borrador en esta pantalla'
+    : response.flujo === 'aportar' ? 'Aporte en esta pantalla' : 'Respuesta en esta pantalla';
+  appendPlainText(references.answerText, response.texto.trim());
+  const blocks = normalizeDraftBlocks(response.bloques);
+  if (blocks) renderDraftPreview(references.answerText, blocks, references.turn);
+  renderLocalOptions(references.answerText, response.opciones);
+  questionStatus.textContent = 'Respuesta lista en esta pantalla.';
+  if (questionInput.value.trim() === references.turn.querySelector('.chat-question p')?.textContent) {
+    questionInput.value = '';
+  }
+  scrollQuestionTurnIntoView(references.turn);
+}
+
+function showLocalError(references, message) {
+  references.answerText.replaceChildren();
+  references.answerText.classList.remove('is-pending');
+  references.responseKind.textContent = 'No se pudo continuar';
+  const paragraph = document.createElement('p');
+  paragraph.textContent = message;
+  references.answerText.append(paragraph);
+  questionStatus.textContent = message;
+}
+
 async function requestQuestion(question, references) {
   if (activeQuestionController) return;
   const controller = new AbortController();
@@ -232,7 +338,7 @@ async function requestQuestion(question, references) {
     const response = await fetch('/api/preguntas', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pregunta: question.slice(0, 650), historial }),
+      body: JSON.stringify({ pregunta: question, historial }),
       signal: controller.signal
     });
     if (response.status === 429) {
@@ -265,7 +371,7 @@ async function requestQuestion(question, references) {
     });
     references.sourcePanel.hidden = !sources.some(Boolean);
     references.turnStatus.textContent = '';
-    successfulTurns.push({ pregunta: question.slice(0, 650), respuesta: texto.slice(0, 1600) });
+    successfulTurns.push({ pregunta: question, respuesta: texto.slice(0, 1600) });
     if (questionInput.value.trim() === question) questionInput.value = '';
     questionStatus.textContent = answer.tipo === 'aclaracion'
       ? 'Maña Bot necesita un dato adicional. Responde en el campo para continuar.'
@@ -301,27 +407,75 @@ async function requestQuestion(question, references) {
   }
 }
 
-questionForm.addEventListener('submit', event => {
-  event.preventDefault();
-  if (activeQuestionController) return;
-  const question = questionInput.value.trim().slice(0, 650);
+async function sendTurn(question, options = {}) {
+  const clean = question.trim();
+  if (!clean || routingTurn || activeQuestionController) return;
+  const references = createQuestionTurn(clean);
+  showQuestionChat();
+  scrollQuestionTurnIntoView(references.turn);
+
+  if (options.localOnly) {
+    references.answerText.replaceChildren();
+    references.answerText.classList.remove('is-pending');
+    references.responseKind.textContent = 'Orientación jurídica';
+    appendPlainText(references.answerText, options.textoRespuesta);
+    questionStatus.textContent = 'Puedes escribir tu pregunta jurídica.';
+    return;
+  }
+
+  const epoch = conversationEpoch;
+  routingTurn = true;
+  setQuestionBusy(true);
+  try {
+    const respuestaLocal = await localConversation.responder(clean, successfulTurns.slice(-2));
+    if (epoch !== conversationEpoch) return;
+    if (respuestaLocal) {
+      renderLocalResponse(respuestaLocal, references);
+      return;
+    }
+    if (clean.length > 650) {
+      showLocalError(references, 'La orientación jurídica admite mensajes de hasta 650 caracteres. Recorta el texto y vuelve a enviarlo.');
+      references.responseKind.textContent = 'Mensaje demasiado largo';
+      return;
+    }
+    await requestQuestion(clean, references);
+  } catch {
+    if (epoch === conversationEpoch) showLocalError(references, 'No se pudo procesar el mensaje. Puedes intentarlo de nuevo.');
+  } finally {
+    if (epoch === conversationEpoch) {
+      routingTurn = false;
+      if (!activeQuestionController) setQuestionBusy(false);
+    }
+  }
+}
+
+function submitComposer() {
+  const question = questionInput.value.trim();
   if (!question) {
-    questionStatus.textContent = 'Escribe una pregunta antes de enviarla.';
+    questionStatus.textContent = 'Escribe un mensaje antes de enviarlo.';
     questionInput.focus();
     return;
   }
-  const references = createQuestionTurn(question);
-  showQuestionChat();
-  scrollQuestionTurnIntoView(references.turn);
-  requestQuestion(question, references);
+  sendTurn(question);
+}
+
+sendQuestionButton.addEventListener('click', submitComposer);
+questionInput.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+  event.preventDefault();
+  submitComposer();
 });
 
 clearChatButton.addEventListener('click', () => {
+  conversationEpoch += 1;
+  routingTurn = false;
   if (activeQuestionTimer) clearTimeout(activeQuestionTimer);
   activeQuestionController?.abort();
   activeQuestionController = undefined;
   activeQuestionTimer = undefined;
   successfulTurns = [];
+  draftRevision += 1;
+  localConversation.reiniciar();
   chatThread.replaceChildren();
   chatThread.hidden = true;
   continueQuestionLink.hidden = true;
@@ -334,69 +488,41 @@ clearChatButton.addEventListener('click', () => {
 
 for (const button of buttons) {
   button.addEventListener('click', () => {
-    pending?.abort();
-    pending = undefined;
     activeCase = button.dataset.case;
     for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
     showExampleMode();
-    clearOutput();
-    explain.disabled = false;
     panel.focus({ preventScroll: true });
     if (window.matchMedia('(max-width: 760px)').matches) panel.scrollIntoView({ block: 'start' });
   });
 }
 
-async function checkAvailability() {
-  if (!['https:', 'http:'].includes(location.protocol)) return;
-  try {
-    const response = await fetch('/api/status');
-    if (response.ok && (await response.json()).enabled === true) {
-      aiChatAvailable = true;
-      if (!panel.classList.contains('chat-mode')) extra.hidden = false;
-    }
-  } catch {
-    // Los ejemplos y canales de ayuda se cargan directamente del HTML.
+function openIntent(intent, updateLocation = false) {
+  if (!intentosEnlace[intent]) return;
+  if (updateLocation) {
+    const hash = '#' + intent;
+    if (location.hash !== hash) history.pushState(null, '', hash);
   }
+  questionInput.focus({ preventScroll: true });
+  sendTurn(intentosEnlace[intent]);
 }
 
-explain.addEventListener('click', async () => {
-  const controller = new AbortController();
-  pending = controller;
-  const timer = setTimeout(() => controller.abort(), 14000);
-  explain.disabled = true;
-  clearOutput();
-  result.textContent = 'Buscando en las fuentes oficiales…';
-  try {
-    const caseId = activeCase;
-    const request = () => fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ caseId }),
-      signal: controller.signal
-    });
-    let response = await request();
-    while (response.status === 202 && !controller.signal.aborted) {
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      response = await request();
-    }
-    const answer = await response.json();
-    const usarFichas = response.status === 503 && answer.modo === 'fichas';
-    if ((!response.ok && !usarFichas) || response.status === 202) throw new Error();
-    if (pending === controller && answer.text && renderSources(answer.sources, caseId)) {
-      result.textContent = usarFichas ? 'Las fichas oficiales indican lo siguiente.\n\n' + answer.text : answer.text;
-    } else if (pending === controller) {
-      clearOutput();
-      result.textContent = 'No pude verificar las dos fuentes oficiales. Revisa el ejemplo preparado y sus fuentes.';
-    }
-  } catch {
-    if (pending === controller) {
-      clearOutput();
-      result.textContent = 'La explicación con IA o sus fuentes no están disponibles. Revisa el ejemplo preparado y sus fuentes.';
-    }
-  } finally {
-    clearTimeout(timer);
-    if (pending === controller) explain.disabled = false;
-  }
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link) return;
+  const intent = link.getAttribute('href').slice(1);
+  if (!intentosEnlace[intent]) return;
+  event.preventDefault();
+  openIntent(intent, true);
 });
 
-checkAvailability();
+function startLocationIntent() {
+  const intent = location.hash.slice(1);
+  if (!intentosEnlace[intent] || lastLocationIntentUrl === location.href) return;
+  lastLocationIntentUrl = location.href;
+  openIntent(intent);
+}
+
+showExampleMode();
+window.addEventListener('hashchange', startLocationIntent);
+window.addEventListener('popstate', startLocationIntent);
+startLocationIntent();
