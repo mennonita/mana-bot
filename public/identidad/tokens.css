@@ -1,0 +1,65 @@
+@font-face {
+  font-family: "Red Hat Display";
+  src: url("assets/fonts/red-hat-display.ttf") format("truetype");
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Red Hat Text";
+  src: url("assets/fonts/red-hat-text.ttf") format("truetype");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+:root {
+  /* Paleta de marca */
+  --mana-paper: #faf7ef;
+  --mana-ink: #142748;
+  --mana-berry: #9c4057;
+  --mana-grape: #50376e;
+  --mana-mint: #e1f2d9;
+  --mana-mustard: #e2b64f;
+  --mana-rose: #f1e6e9;
+
+  /* Roles de interfaz */
+  --mana-bg: var(--mana-paper);
+  --mana-surface: var(--mana-rose);
+  --mana-text: var(--mana-ink);
+  --mana-text-muted: #5b525a;
+  --mana-line: #c9bac1;
+  --mana-control-line: #80717a;
+  --mana-action: var(--mana-berry);
+  --mana-action-hover: #7f3046;
+  --mana-on-action: var(--mana-paper);
+  --mana-focus: var(--mana-grape);
+  --mana-error: #90283d;
+  --mana-error-bg: #f7e9ec;
+  --mana-success: #244c38;
+  --mana-success-bg: var(--mana-mint);
+  --mana-disabled: #e8e1e0;
+
+  /* Tipo, escala y espacio */
+  --mana-font-display: "Red Hat Display", system-ui, sans-serif;
+  --mana-font-text: "Red Hat Text", system-ui, sans-serif;
+  --mana-size-xs: .875rem;
+  --mana-size-base: 1rem;
+  --mana-size-lead: clamp(1.125rem, 1rem + .45vw, 1.375rem);
+  --mana-size-h3: clamp(1.25rem, 1.12rem + .5vw, 1.625rem);
+  --mana-size-h2: clamp(1.875rem, 1.49rem + 1.7vw, 3rem);
+  --mana-size-h1: clamp(2.375rem, 1.6rem + 3.6vw, 5rem);
+  --mana-display-tracking: -.027em;
+  --mana-space-1: .25rem;
+  --mana-space-2: .5rem;
+  --mana-space-3: .75rem;
+  --mana-space-4: 1rem;
+  --mana-space-5: 1.5rem;
+  --mana-space-6: 2rem;
+  --mana-space-7: 3rem;
+  --mana-space-8: 4rem;
+  --mana-space-9: 6rem;
+  --mana-radius: .25rem;
+  --mana-control: 2.75rem;
+  --mana-gutter: clamp(1rem, 4.5vw, 4rem);
+  --mana-container: 77rem;
+}

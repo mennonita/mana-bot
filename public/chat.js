@@ -25,12 +25,23 @@ const accountOpen = document.querySelector('#account-open');
 const accountKeyFile = document.querySelector('#account-key-file');
 const buttons = document.querySelectorAll('[data-case]');
 const panel = document.querySelector('#conversation');
+const consultation = document.querySelector('#consultation');
+const editor = document.querySelector('#preguntar');
+const submitted = document.querySelector('#submitted');
+const submittedText = document.querySelector('#submitted-text');
+const currentTurn = document.querySelector('#current-turn');
+const previousTurns = document.querySelector('#previous-turns');
+const turnHistory = document.querySelector('#turn-history');
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let lastQuestion = '';
+let replacingQuestion = false;
 const questionComposer = document.querySelector('#question-composer');
 const questionInput = document.querySelector('#question-input');
 const indicacionGeneral = questionInput.placeholder;
 const sendQuestionButton = document.querySelector('#send-question');
 const clearChatButton = document.querySelector('#clear-chat');
 const questionStatus = document.querySelector('#question-status');
+const questionError = document.querySelector('#question-error');
 const chatThread = document.querySelector('#chat-thread');
 const conversationLabel = document.querySelector('#conversation-label');
 const continueQuestionLink = document.querySelector('#continue-question');
@@ -54,8 +65,12 @@ let accountRevision = 0;
 let caseActionRevision = 0;
 let lastLocationIntentUrl = '';
 
-document.querySelector('#about').addEventListener('click', () => document.querySelector('dialog').showModal());
-document.querySelector('#close-about').addEventListener('click', () => document.querySelector('dialog').close());
+function editQuestion() {
+  replacingQuestion = true;
+  showEditor(lastQuestion);
+}
+document.querySelector('#edit-question').addEventListener('click', editQuestion);
+document.querySelector('#edit-mobile').addEventListener('click', editQuestion);
 
 const extra = document.querySelector('#extra');
 const explain = document.querySelector('#explain');
@@ -98,10 +113,7 @@ function renderSources(sources, caseId) {
     }
     if (typeof source?.titulo !== 'string' || !source.titulo.trim() || !canonicalUrl || url.protocol !== 'https:' || url.href !== canonicalUrl || url.username || url.password || source.jurisdiccion !== expected.jurisdiccion) return false;
     const item = document.createElement('li');
-    const link = document.createElement('a');
-    link.href = url.href;
-    link.rel = 'noreferrer';
-    link.textContent = source.titulo;
+    const link = makeSourceLink(url.href, source.titulo);
     const jurisdiction = document.createElement('span');
     jurisdiction.className = 'source-jurisdiction';
     jurisdiction.textContent = expected.jurisdiccion === 'MX' ? 'México' : 'Jalisco';
@@ -114,38 +126,83 @@ function renderSources(sources, caseId) {
 }
 
 
-function showQuestionChat() {
-  extra.hidden = true;
-  panel.classList.add('chat-mode');
-  panel.setAttribute('aria-label', 'Conversación');
-  conversationLabel.textContent = 'Conversación';
-  for (const article of panel.querySelectorAll('article[id]')) article.hidden = true;
-  chatThread.hidden = false;
-  continueQuestionLink.hidden = false;
+function displayQuestion(question) {
+  return question.replace(/[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}/gi, '[Folio]');
 }
 
-function showExampleMode() {
-  extra.hidden = !['https:', 'http:'].includes(location.protocol);
+function showEditor(value) {
+  consultation.dataset.view = 'entry';
+  editor.hidden = false;
+  submitted.hidden = true;
+  panel.hidden = true;
+  questionInput.value = value;
+  questionInput.focus();
+  questionInput.setSelectionRange(value.length, value.length);
+}
+
+function showQuestionChat(question) {
+  const safeQuestion = displayQuestion(question);
+  lastQuestion = safeQuestion === question ? question : '';
+  submittedText.textContent = safeQuestion;
+  consultation.dataset.view = 'thread';
+  editor.hidden = true;
+  submitted.hidden = false;
+  panel.hidden = false;
+  extra.hidden = true;
+  conversationLabel.textContent = 'Consulta';
+  document.querySelector('#edit-mobile').hidden = false;
+  for (const article of panel.querySelectorAll('article[id]')) article.hidden = true;
+  chatThread.hidden = false;
+  continueQuestionLink.textContent = 'Continuar consulta';
+  continueQuestionLink.hidden = false;
+  clearChatButton.hidden = false;
+}
+
+function showExampleMode(showPanel = true) {
+  consultation.dataset.view = showPanel ? 'example' : 'entry';
+  editor.hidden = false;
+  submitted.hidden = true;
+  panel.hidden = !showPanel;
+  document.querySelector('#edit-mobile').hidden = true;
+  extra.hidden = !showPanel || !['https:', 'http:'].includes(location.protocol);
   pending?.abort();
   pending = undefined;
   explain.disabled = false;
   clearOutput();
-  panel.classList.remove('chat-mode');
-  panel.setAttribute('aria-label', 'Conversación de ejemplo');
-  conversationLabel.textContent = 'Ejemplo preparado';
+  conversationLabel.textContent = 'Caso ficticio';
   chatThread.hidden = true;
-  continueQuestionLink.hidden = true;
+  continueQuestionLink.textContent = 'Escribir una pregunta';
+  continueQuestionLink.hidden = !showPanel;
+  clearChatButton.hidden = true;
   for (const article of panel.querySelectorAll('article[id]')) article.hidden = article.id !== activeCase;
 }
 
-function scrollQuestionTurnIntoView(turn) {
-  if (window.matchMedia('(max-width: 760px)').matches) {
-    requestAnimationFrame(() => turn.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+function focusResponse(references) {
+  const active = document.activeElement;
+  if (consultation.dataset.view !== 'thread' || currentTurn.firstElementChild !== references.turn) return;
+  if (active === document.body || active === panel || active === accountOpen || references.turn.contains(active)) {
+    references.responseKind.focus();
   }
 }
 
-continueQuestionLink.addEventListener('click', () => {
-  questionInput.focus({ preventScroll: true });
+function renderResponse(references, update) {
+  const apply = () => {
+    if (!references.turn.isConnected) return;
+    update();
+  };
+  if (consultation.dataset.view !== 'thread' || reduceMotion.matches || !document.startViewTransition) {
+    apply();
+    focusResponse(references);
+    return;
+  }
+  const transition = document.startViewTransition(apply);
+  transition.updateCallbackDone.then(() => focusResponse(references), () => {});
+}
+
+continueQuestionLink.addEventListener('click', event => {
+  event.preventDefault();
+  replacingQuestion = false;
+  showEditor(consultation.dataset.view === 'example' ? questionInput.value : '');
 });
 
 function setQuestionBusy(busy) {
@@ -164,34 +221,32 @@ function createQuestionTurn(question) {
   const user = document.createElement('div');
   user.className = 'chat-question';
   const userLabel = document.createElement('strong');
-  userLabel.textContent = 'Tú';
+  userLabel.textContent = 'Tu pregunta';
   const userText = document.createElement('p');
-  userText.textContent = question;
+  userText.textContent = displayQuestion(question);
   user.append(userLabel, userText);
 
   const response = document.createElement('div');
   response.className = 'chat-response';
-  const responseHeader = document.createElement('div');
-  responseHeader.className = 'chat-response-header';
-  const botLabel = document.createElement('strong');
-  botLabel.textContent = 'Maña Bot';
-  const responseKind = document.createElement('span');
+  const responseKind = document.createElement('h2');
+  responseKind.className = 'response-title';
+  responseKind.tabIndex = -1;
   responseKind.textContent = 'Preparando respuesta';
-  responseHeader.append(botLabel, responseKind);
 
   const answerText = document.createElement('div');
   answerText.className = 'chat-answer is-pending';
-  answerText.setAttribute('role', 'status');
-  answerText.setAttribute('aria-live', 'polite');
   answerText.textContent = 'Revisando tu mensaje…';
   const sourcePanel = document.createElement('section');
   sourcePanel.className = 'chat-sources';
   sourcePanel.hidden = true;
-  const sourceHeading = document.createElement('h4');
-  sourceHeading.textContent = 'Fuentes';
+  const sourceHeading = document.createElement('h3');
+  sourceHeading.textContent = 'Fuentes oficiales';
+  const sourcesNote = document.createElement('p');
+  sourcesNote.className = 'sources-note';
+  sourcesNote.textContent = 'Los enlaces se abren en otra pestaña.';
   const sourceItems = document.createElement('ul');
-  sourcePanel.append(sourceHeading, sourceItems);
-  response.append(responseHeader, answerText, sourcePanel);
+  sourcePanel.append(sourceHeading, sourcesNote, sourceItems);
+  response.append(responseKind, answerText, sourcePanel);
 
   const turnStatus = document.createElement('p');
   turnStatus.className = 'chat-turn-status';
@@ -205,7 +260,11 @@ function createQuestionTurn(question) {
 
   turn.append(user, response, turnStatus, retry);
   chatThread.hidden = false;
-  chatThread.append(turn);
+  if (currentTurn.firstElementChild) {
+    previousTurns.prepend(currentTurn.firstElementChild);
+    turnHistory.hidden = false;
+  }
+  currentTurn.append(turn);
   return references;
 }
 
@@ -225,6 +284,39 @@ function normalizeResponseSources(sources) {
   });
 }
 
+function makeSourceLink(url, title) {
+  const link = document.createElement('a');
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = title;
+  link.setAttribute('aria-label', title + ', abre en otra pestaña');
+  return link;
+}
+
+function createSourceRow(source) {
+  const item = document.createElement('li');
+  const url = new URL(source.url);
+  const pdf = url.pathname.toLowerCase().endsWith('.pdf');
+  const link = makeSourceLink(url.href, '');
+  link.className = 'source-link';
+  link.setAttribute('aria-label', source.titulo + (pdf ? ', PDF' : '') + ', abre en otra pestaña');
+  const body = document.createElement('span');
+  const name = document.createElement('span');
+  name.className = 'source-name';
+  name.textContent = source.titulo;
+  const destination = document.createElement('small');
+  destination.className = 'source-meta';
+  destination.textContent = (pdf ? 'PDF · ' : '') + url.hostname.replace(/^www\./, '');
+  body.append(name, destination);
+  const arrow = document.createElement('span');
+  arrow.textContent = '↗';
+  arrow.setAttribute('aria-hidden', 'true');
+  link.append(body, arrow);
+  item.append(link);
+  return item;
+}
+
 function appendCitationText(target, text, sources) {
   const citationPattern = /\[(\d+)\]/g;
   let cursor = 0;
@@ -233,12 +325,9 @@ function appendCitationText(target, text, sources) {
     target.append(document.createTextNode(text.slice(cursor, match.index)));
     const source = sources[Number(match[1]) - 1];
     if (source) {
-      const link = document.createElement('a');
-      link.href = source.url;
-      link.rel = 'noreferrer';
+      const link = makeSourceLink(source.url, match[0]);
       link.className = 'inline-citation';
-      link.textContent = match[0];
-      link.setAttribute('aria-label', 'Fuente ' + match[1] + ': ' + source.titulo);
+      link.setAttribute('aria-label', 'Fuente ' + match[1] + ', ' + source.titulo + ', abre en otra pestaña');
       target.append(link);
     } else {
       target.append(document.createTextNode(match[0]));
@@ -417,7 +506,6 @@ function renderLocalOptions(target, options, contexto = null) {
 }
 
 function renderLocalResponse(response, references) {
-  showQuestionChat();
   references.answerText.replaceChildren();
   references.answerText.classList.remove('is-pending');
   references.responseKind.textContent = response.flujo === 'escrito'
@@ -437,11 +525,12 @@ function renderLocalResponse(response, references) {
   if (response.acciones?.some(a => a.id === 'logout')) {
     renderLocalOptions(references.answerText, accionesTramite?.menu(), 'accion');
   }
-  questionStatus.textContent = 'Respuesta lista en esta pantalla.';
-  if (questionInput.value.trim() === references.turn.querySelector('.chat-question p')?.textContent) {
+  questionStatus.textContent = '';
+  if (response.flujo === 'cuenta') continueQuestionLink.textContent = 'Continuar en el chat';
+  if (consultation.dataset.view === 'thread' && questionInput.value.trim() === references.turn.querySelector('.chat-question p')?.textContent) {
     questionInput.value = '';
   }
-  scrollQuestionTurnIntoView(references.turn);
+  focusResponse(references);
 }
 
 function showLocalError(references, message) {
@@ -457,13 +546,11 @@ function showLocalError(references, message) {
 async function requestQuestion(question, references) {
   if (activeQuestionController) return;
   const controller = new AbortController();
-  const focusWasInComposer = document.activeElement === questionInput ||
-    document.activeElement === sendQuestionButton ||
-    document.activeElement?.classList?.contains('retry-turn');
   activeQuestionController = controller;
   const timer = setTimeout(() => controller.abort(), 90000);
   activeQuestionTimer = timer;
-  references.answerText.textContent = 'Buscando en fuentes oficiales…';
+  references.responseKind.textContent = 'Consultando fuentes oficiales';
+  references.answerText.textContent = 'La respuesta aparecerá aquí.';
   references.answerText.classList.add('is-pending');
   references.turnStatus.textContent = '';
   references.retry.hidden = true;
@@ -494,30 +581,25 @@ async function requestQuestion(question, references) {
     if (activeQuestionController !== controller) return;
 
     const sources = normalizeResponseSources(answer.fuentes);
-    references.answerText.replaceChildren();
-    references.answerText.classList.remove('is-pending');
-    appendTextWithCitations(references.answerText, texto, sources);
-    references.responseKind.textContent = answer.tipo === 'aclaracion' ? 'Pregunta para aclarar' : 'Orientación general';
-
-    references.sourceItems.replaceChildren();
-    sources.forEach(source => {
-      if (!source) return;
-      const item = document.createElement('li');
-      const link = document.createElement('a');
-      link.href = source.url;
-      link.rel = 'noreferrer';
-      link.textContent = source.titulo;
-      item.append(link);
-      references.sourceItems.append(item);
+    renderResponse(references, () => {
+      references.answerText.replaceChildren();
+      references.answerText.classList.remove('is-pending');
+      appendTextWithCitations(references.answerText, texto, sources);
+      const firstParagraph = references.answerText.firstElementChild;
+      if (firstParagraph && firstParagraph.textContent.trim().length <= 125) {
+        references.responseKind.replaceChildren(...firstParagraph.childNodes);
+        firstParagraph.remove();
+      } else {
+        references.responseKind.textContent = answer.tipo === 'aclaracion' ? 'Un dato para continuar' : 'Tu orientación';
+        firstParagraph?.classList.add('answer-lead');
+      }
+      references.sourceItems.replaceChildren(...sources.filter(Boolean).map(createSourceRow));
+      references.sourcePanel.hidden = !sources.some(Boolean);
+      references.turnStatus.textContent = '';
     });
-    references.sourcePanel.hidden = !sources.some(Boolean);
-    references.turnStatus.textContent = '';
     successfulTurns.push({ pregunta: question, respuesta: texto.slice(0, 1600) });
-    if (questionInput.value.trim() === question) questionInput.value = '';
-    questionStatus.textContent = answer.tipo === 'aclaracion'
-      ? 'Maña Bot necesita un dato adicional. Responde en el campo para continuar.'
-      : 'Respuesta lista. Puedes hacer otra pregunta.';
-    scrollQuestionTurnIntoView(references.turn);
+    if (consultation.dataset.view === 'thread' && questionInput.value.trim() === question) questionInput.value = '';
+    questionStatus.textContent = answer.tipo === 'aclaracion' ? 'Hace falta un dato para continuar.' : '';
   } catch (error) {
     if (activeQuestionController !== controller) return;
     references.answerText.textContent = '';
@@ -532,8 +614,10 @@ async function requestQuestion(question, references) {
     } else {
       message = 'No se pudo completar la respuesta.';
     }
-    references.turnStatus.textContent = message + ' Puedes intentarlo de nuevo o editar la pregunta.';
+    references.responseKind.textContent = 'No se pudo responder';
+    references.turnStatus.textContent = message;
     references.retry.hidden = false;
+    focusResponse(references);
     questionStatus.textContent = message + ' Puedes intentarlo de nuevo o escribir otra pregunta.';
   } finally {
     clearTimeout(timer);
@@ -541,9 +625,6 @@ async function requestQuestion(question, references) {
       activeQuestionController = undefined;
       if (activeQuestionTimer === timer) activeQuestionTimer = undefined;
       setQuestionBusy(false);
-      if (focusWasInComposer && document.activeElement === document.body) {
-        questionInput.focus({ preventScroll: true });
-      }
     }
   }
 }
@@ -577,8 +658,8 @@ async function sendTurn(question, options = {}) {
   let references;
   function mostrar(etiqueta) {
     references = createQuestionTurn(etiqueta);
-    showQuestionChat();
-    scrollQuestionTurnIntoView(references.turn);
+    questionStatus.textContent = '';
+    showQuestionChat(etiqueta);
     return references;
   }
   routingTurn = true;
@@ -702,16 +783,27 @@ questionInput.addEventListener('paste', event => {
 function submitComposer() {
   const question = questionInput.value.trim();
   if (!question) {
-    questionStatus.textContent = 'Escribe un mensaje antes de enviarlo.';
+    questionError.hidden = false;
+    questionInput.setAttribute('aria-invalid', 'true');
+    questionInput.setAttribute('aria-describedby', 'question-error question-privacy');
     questionInput.focus();
     return;
   }
+  if (!routingTurn && !activeQuestionController && replacingQuestion && successfulTurns.at(-1)?.pregunta === lastQuestion) {
+    successfulTurns.pop();
+  }
+  replacingQuestion = false;
   sendTurn(question);
 }
 
 sendQuestionButton.addEventListener('click', submitComposer);
+questionInput.addEventListener('input', () => {
+  questionError.hidden = true;
+  questionInput.removeAttribute('aria-invalid');
+  questionInput.setAttribute('aria-describedby', 'question-privacy');
+});
 questionInput.addEventListener('keydown', event => {
-  if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+  if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey) || event.isComposing || event.keyCode === 229) return;
   event.preventDefault();
   submitComposer();
 });
@@ -732,12 +824,18 @@ function limpiarConversacion(cancelarCuenta = true) {
   questionInput.placeholder = indicacionGeneral;
   draftRevision += 1;
   controladorLocal?.reiniciar();
-  chatThread.replaceChildren();
+  currentTurn.replaceChildren();
+  previousTurns.replaceChildren();
+  turnHistory.hidden = true;
+  turnHistory.open = false;
+  lastQuestion = '';
+  submittedText.textContent = '';
+  replacingQuestion = false;
   chatThread.hidden = true;
   continueQuestionLink.hidden = true;
   questionInput.value = '';
   setQuestionBusy(false);
-  showExampleMode();
+  showExampleMode(false);
   questionStatus.textContent = 'Conversación borrada de esta pantalla.';
   questionInput.focus({ preventScroll: true });
 }
@@ -748,8 +846,7 @@ for (const button of buttons) {
     activeCase = button.dataset.case;
     for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
     showExampleMode();
-    panel.focus({ preventScroll: true });
-    if (window.matchMedia('(max-width: 760px)').matches) panel.scrollIntoView({ block: 'start' });
+    panel.querySelector('#' + activeCase).focus();
   });
 }
 
@@ -759,7 +856,6 @@ function openIntent(intent, updateLocation = false) {
     const hash = '#' + intent;
     if (location.hash !== hash) history.pushState(null, '', hash);
   }
-  questionInput.focus({ preventScroll: true });
   sendTurn(intentosEnlace[intent], {intencion:true});
 }
 
@@ -820,7 +916,7 @@ explain.addEventListener('click', async () => {
 });
 
 
-showExampleMode();
+showExampleMode(false);
 window.addEventListener('hashchange', startLocationIntent);
 window.addEventListener('popstate', startLocationIntent);
 startLocationIntent();
