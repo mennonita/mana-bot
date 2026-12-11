@@ -122,8 +122,12 @@ export function crearPerfil({ventana = globalThis.window, enviar = globalThis.fe
     if (pendiente) throw new Error('Espera a que termine la operación de cuenta.');
     const op = {control:new AbortController(),cierres:new Set()};
     pendiente = op;
+    const espera = setTimeout(() => op.control.abort(), 12000);
     try { return await tarea(op); }
-    finally { if (pendiente === op) pendiente = null; }
+    finally {
+      clearTimeout(espera);
+      if (pendiente === op) pendiente = null;
+    }
   }
   async function solicitar(op,cuenta,body) {
     vigente(op);
