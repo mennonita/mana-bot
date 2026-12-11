@@ -4,9 +4,9 @@
 
 [**Probar la demo**](https://mañabot.org) · [**Participar**](https://mañabot.org/participa/) · [**Código fuente**](https://github.com/mennonita/mana-bot)
 
-[![Portada del video «Más maña que fuerza». Haz clic para ver el video completo.](docs/video/portada.jpg)](https://github.com/mennonita/mana-bot/releases/download/demo-hackaton/video-explicativo.mp4)
+[![Portada del video «Más vale más maña que fuerza». Haz clic para ver el video completo.](docs/video/portada.jpg)](https://github.com/mennonita/mana-bot/releases/download/demo-hackaton/video-explicativo.mp4)
 
-**[Ver el video explicativo «Más maña que fuerza» (3 min)](https://github.com/mennonita/mana-bot/releases/download/demo-hackaton/video-explicativo.mp4)** · [Leer el guion](docs/video/guion.md)
+**[Ver el video explicativo «Más vale más maña que fuerza» (3 min)](https://github.com/mennonita/mana-bot/releases/download/demo-hackaton/video-explicativo.mp4)** · [Leer el guion de la edición anterior](docs/video/guion.md)
 
 Cuando faltan dinero o contactos, hasta saber qué pedir en una ventanilla puede ser difícil. Maña Bot explica qué puedes pedir, dónde buscar ayuda gratuita y en qué fuente oficial se apoya cada orientación. El piloto combina información federal y de Jalisco. Es orientación general: no representa a nadie ni lleva un caso ante una autoridad. Si hay peligro inmediato, llama al **911** cuando sea seguro.
 
