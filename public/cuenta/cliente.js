@@ -1,0 +1,190 @@
+// La llave de recuperación contiene 32 bytes aleatorios. Solo su derivado de acceso viaja al servidor.
+const RECORDADA = 'mana-cuenta-llave-v1';
+const AVISO = 'mana-cuenta-salida-v1';
+const CODIGO = /^MANA1-([A-Za-z0-9_-]{43})$/;
+const utf8 = new TextEncoder();
+const decodificar = new TextDecoder('utf-8',{fatal:true});
+
+function base64(bytes) {
+  return btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/u,'');
+}
+function bytesDe(valor, max) {
+  if (typeof valor !== 'string' || !valor || valor.length > max || !/^[\w-]+$/u.test(valor))
+    throw new Error('El formato de la cuenta no es válido.');
+  const raw = atob(valor.replaceAll('-','+').replaceAll('_','/'));
+  const bytes = Uint8Array.from(raw,c => c.charCodeAt(0));
+  if (base64(bytes) !== valor) throw new Error('El formato de la cuenta no es válido.');
+  return bytes;
+}
+function validarNombre(valor) {
+  if (typeof valor !== 'string' || [...valor].length > 100 || /[\p{Cc}\p{Cs}\u2028\u2029]/u.test(valor))
+    throw new Error('Escribe un nombre de hasta 100 caracteres en una sola línea.');
+  return valor.trim();
+}
+async function derivar(llave) {
+  const m = typeof llave === 'string' && llave.trim().match(CODIGO);
+  if (!m) throw new Error('Revisa la llave de recuperación.');
+  const bytes = bytesDe(m[1],43);
+  let base;
+  try { base = await crypto.subtle.importKey('raw',bytes,'HKDF',false,['deriveKey','deriveBits']); }
+  finally { bytes.fill(0); }
+  const parametros = uso => ({name:'HKDF',hash:'SHA-256',salt:utf8.encode('mana-bot/cuenta/v1'),info:utf8.encode(uso)});
+  const [clave, acceso, aviso] = await Promise.all([
+    crypto.subtle.deriveKey(parametros('perfil-cifrado'),base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']),
+    crypto.subtle.deriveBits(parametros('acceso-api'),base,256),
+    crypto.subtle.deriveBits(parametros('aviso-local'),base,256)
+  ]);
+  return {llave:m[0],clave,acceso:base64(new Uint8Array(acceso)),aviso:base64(new Uint8Array(aviso))};
+}
+const algoritmo = (iv, version) => ({
+  name:'AES-GCM', iv, tagLength:128, additionalData:utf8.encode('mana-bot/cuenta/perfil/v1/' + version)
+});
+async function cifrar(nombre, clave, version) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const bytes = utf8.encode(JSON.stringify({nombre}));
+  const contenido = await crypto.subtle.encrypt(algoritmo(iv,version),clave,bytes);
+  return {iv:base64(iv),contenido:base64(new Uint8Array(contenido))};
+}
+async function descifrar(cuenta, respuesta) {
+  try {
+    const {version,paquete} = respuesta;
+    if (!Number.isSafeInteger(version) || version < 1) throw Error();
+    const iv = bytesDe(paquete.iv,16), datos = bytesDe(paquete.contenido,2048);
+    if (iv.length !== 12 || datos.length < 16) throw Error();
+    const claro = await crypto.subtle.decrypt(algoritmo(iv,version),cuenta.clave,datos);
+    const perfil = JSON.parse(decodificar.decode(claro));
+    if (!perfil || Object.keys(perfil).length !== 1) throw Error();
+    return {version,nombre:validarNombre(perfil.nombre)};
+  } catch { throw new Error('No se pudo verificar el perfil cifrado.'); }
+}
+
+export function crearPerfil({ventana = globalThis.window, enviar = globalThis.fetch} = {}) {
+  let sesion = null, pendiente = null, canal;
+  try {
+    if (ventana?.BroadcastChannel) canal = new ventana.BroadcastChannel(AVISO);
+  } catch { /* El evento storage también permite avisar a las otras pestañas. */ }
+  const almacen = () => { try { return ventana?.localStorage; } catch { return null; } };
+  function recordada() { try { return almacen()?.getItem(RECORDADA) || ''; } catch { return ''; } }
+  function olvidar(llave) {
+    if (llave && recordada() === llave) almacen().removeItem(RECORDADA);
+  }
+  function anunciar(aviso) {
+    try { if (canal) { canal.postMessage(aviso); return; } } catch { /* Usar la señal alternativa. */ }
+    try {
+      const storage = almacen();
+      // La señal efímera no es una llave ni permite abrir o descifrar la cuenta.
+      storage?.setItem(AVISO,aviso);
+      storage?.removeItem(AVISO);
+    } catch { /* El cierre en esta pestaña siempre se completa. */ }
+  }
+  function limpiar(compartir) {
+    const anterior = sesion;
+    const intento = pendiente;
+    sesion = null;
+    pendiente = null;
+    intento?.control.abort();
+    try { olvidar(anterior?.llave || intento?.llave); }
+    finally {
+      if (compartir && (anterior?.aviso || intento?.aviso)) anunciar(anterior?.aviso || intento.aviso);
+      ventana?.dispatchEvent(new Event('mana-cuenta-cerrada'));
+    }
+  }
+  function cierreRemoto(aviso) {
+    if (typeof aviso !== 'string' || !/^[\w-]{43}$/u.test(aviso)) return;
+    if (sesion?.aviso === aviso || pendiente?.aviso === aviso) limpiar(false);
+    else pendiente?.cierres.add(aviso);
+  }
+  canal?.addEventListener('message',e => cierreRemoto(e.data));
+  ventana?.addEventListener('storage',e => { if (e.key === AVISO) cierreRemoto(e.newValue); });
+
+  function vigente(op) {
+    if (op !== pendiente) throw new Error('La operación de cuenta se canceló.');
+  }
+  async function ejecutar(tarea) {
+    if (pendiente) throw new Error('Espera a que termine la operación de cuenta.');
+    const op = {control:new AbortController(),cierres:new Set()};
+    pendiente = op;
+    try { return await tarea(op); }
+    finally { if (pendiente === op) pendiente = null; }
+  }
+  async function solicitar(op,cuenta,body) {
+    vigente(op);
+    op.aviso = cuenta.aviso;
+    if (op.cierres.has(cuenta.aviso)) throw new Error('La cuenta se cerró en otra pestaña.');
+    const res = await enviar('/api/cuenta',{
+      method:'POST', mode:'same-origin', credentials:'omit', cache:'no-store', redirect:'error', referrerPolicy:'no-referrer',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer ' + cuenta.acceso},
+      body:JSON.stringify(body),signal:op.control.signal
+    });
+    vigente(op);
+    if (!res.ok) {
+      const texto = {404:'No se encontró esta cuenta.',409:'El perfil cambió. Vuelve a abrirlo con tu llave antes de continuar.'};
+      throw Object.assign(new Error(texto[res.status] || 'No se pudo completar la operación de cuenta.'),{status:res.status});
+    }
+    return res.json();
+  }
+  async function abrirCon(op,llave,crear,nombre) {
+    op.llave = llave;
+    const cuenta = await derivar(llave);
+    const carga = crear ? {accion:'crear',paquete:await cifrar(nombre,cuenta.clave,1)} : {accion:'leer'};
+    const res = await solicitar(op,cuenta,carga);
+    const perfil = await descifrar(cuenta,res);
+    if (crear && (perfil.version !== 1 || perfil.nombre !== nombre)) throw new Error('No se pudo verificar el perfil creado.');
+    vigente(op);
+    if (sesion && sesion.llave !== cuenta.llave) olvidar(sesion.llave);
+    sesion = {...cuenta,...perfil};
+  }
+  return {
+    get activa() { return sesion !== null; },
+    get nombre() { return sesion?.nombre || ''; },
+    get llave() { return sesion?.llave || ''; },
+    crear(nombre = '') {
+      return ejecutar(async op => {
+        const limpio = validarNombre(nombre);
+        const llave = 'MANA1-' + base64(crypto.getRandomValues(new Uint8Array(32)));
+        await abrirCon(op,llave,true,limpio);
+      });
+    },
+    abrir(llave) { return ejecutar(op => abrirCon(op,llave,false)); },
+    async restaurar() {
+      const llave = recordada();
+      if (!llave) return false;
+      await ejecutar(op => abrirCon(op,llave,false));
+      return true;
+    },
+    guardar(nombre) {
+      return ejecutar(async op => {
+        const cuenta = sesion;
+        if (!cuenta) throw new Error('Abre tu cuenta antes de guardar.');
+        const limpio = validarNombre(nombre), version = cuenta.version + 1;
+        const paquete = await cifrar(limpio,cuenta.clave,version);
+        const res = await solicitar(op,cuenta,{accion:'guardar',version:cuenta.version,paquete});
+        const confirmado = await descifrar(cuenta,res);
+        if (confirmado.version !== version || confirmado.nombre !== limpio) throw new Error('No se pudo verificar el perfil guardado.');
+        vigente(op);
+        sesion = {...cuenta,...confirmado};
+      });
+    },
+    eliminar() {
+      return ejecutar(async op => {
+        const cuenta = sesion;
+        if (!cuenta) throw new Error('Abre tu cuenta antes de eliminarla.');
+        const res = await solicitar(op,cuenta,{accion:'eliminar',version:cuenta.version});
+        vigente(op);
+        if (res?.eliminada !== true) throw new Error('No se pudo confirmar la eliminación.');
+        limpiar(true);
+      });
+    },
+    recordar(elegido) {
+      if (typeof elegido !== 'boolean') throw new TypeError('Indica si quieres recordar la cuenta en este dispositivo.');
+      if (!elegido) { olvidar(sesion?.llave || recordada()); return; }
+      if (!sesion) throw new Error('Abre tu cuenta antes de recordarla.');
+      try {
+        const storage = almacen();
+        if (!storage) throw Error();
+        storage.setItem(RECORDADA,sesion.llave);
+      } catch { throw new Error('El navegador no pudo recordar la cuenta en este dispositivo.'); }
+    },
+    cerrar() { limpiar(true); }
+  };
+}
