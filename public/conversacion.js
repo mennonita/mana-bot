@@ -63,7 +63,7 @@ export function crearConversacion(dependencias = {}) {
         ? Promise.resolve().then(() => dependencias.crearEscritor())
         : import('./escrito/conversacion.js').then(modulo => {
           if (typeof modulo.crearEscritor !== 'function') throw new TypeError('No está disponible crearEscritor.');
-          return modulo.crearEscritor();
+          return modulo.crearEscritor({ obtenerNombre: dependencias.obtenerNombre });
         })).then(flow => {
           if (!flow || typeof flow.responder !== 'function') throw new TypeError('El flujo de escritos no es válido.');
           return flow;

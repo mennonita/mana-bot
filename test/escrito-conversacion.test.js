@@ -169,3 +169,22 @@ test('Una edición cortés de nombre en forma de pregunta permanece en el escrit
   assert.match(s,/Atentamente,\nAna López\n\nFirma:/); assert.match(s,/DEMO-43/);
   assert.equal(e.responder('¿Qué derechos tengo si la oficina no responde?'),null);
 });
+
+test('reutiliza el nombre autorizado solo en el escrito y permite sobrescribirlo u omitirlo', () => {
+  const e = crearEscritor({ obtenerNombre: () => 'Ana López' });
+  const inicial = e.responder('Quiero un escrito para mi trámite, folio DEMO-43.');
+  assert.equal(inicial.nombreEscrito, 'Ana López');
+  assert.match(textoDe(inicial), /Ana López/);
+  assert.equal(e.responder('Mi nombre es Julia Mora.').nombreEscrito, 'Julia Mora');
+  assert.equal(e.responder('Quita mi nombre.').nombreEscrito, '');
+  assert.doesNotMatch(textoDe(e.responder('Mi folio es DEMO-44.')), /Ana López|Julia Mora/);
+  e.reiniciar();
+  assert.equal(e.responder('Hazme un escrito para el trámite de mi hermana.').nombreEscrito, '');
+});
+
+test('usa el nombre indicado para este trámite antes del que está guardado en la cuenta', () => {
+  const e = crearEscritor({ obtenerNombre: () => 'Nombre Guardado' });
+  const r = e.responder('Redáctame un escrito para mi trámite.', [{pregunta:'Mi nombre es Rosa López.', respuesta:''}]);
+  assert.equal(r.nombreEscrito, 'Rosa López');
+  assert.doesNotMatch(textoDe(r), /Nombre Guardado/);
+});

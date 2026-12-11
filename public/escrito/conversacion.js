@@ -187,8 +187,12 @@ function antecedentes(historial) {
   return datos;
 }
 
-export function crearEscritor() {
+export function crearEscritor({ obtenerNombre = () => '' } = {}) {
   let datos = null, recuperarAntecedentes = true;
+  let permitePerfil = true;
+  let usandoNombreDeCuenta = false;
+  const esParaOtraPersona = /\b(?:para|de|a nombre de|en (?:nombre|representacion) de) (?:otra persona|(?:mi|un|una) (?:herman[oa]|madre|padre|mama|papa|hij[oa]|pareja|amig[oa]|cliente|abuel[oa]|vecin[oa]))\b/;
+  const borrador = () => ({ bloques: escrito(datos), nombreEscrito: datos.nombre || '' });
   const preguntas = {
     oficina:'¿En qué oficina entregaste tu solicitud?',
     folio:'¿Qué folio o número de expediente te dieron?',
@@ -196,7 +200,7 @@ export function crearEscritor() {
     nombre:'¿Qué nombre quieres que aparezca al pie del escrito?'
   };
   const pendiente = () => Object.keys(preguntas).find(c => !Object.hasOwn(datos,c));
-  function reiniciar() { datos = null; recuperarAntecedentes = true; }
+  function reiniciar() { datos = null; permitePerfil = true; usandoNombreDeCuenta = false; recuperarAntecedentes = true; }
   function responder(texto, historial = []) {
     if (typeof texto !== 'string' || !texto.trim()) return null;
     const original = texto.trim(), t = plegar(original);
@@ -227,11 +231,24 @@ export function crearEscritor() {
       return null;
     }
     const nuevo = !datos;
-    if (nuevo) datos = recuperarAntecedentes && Array.isArray(historial) ? antecedentes(historial) : {};
+    if (nuevo) {
+      datos = recuperarAntecedentes && Array.isArray(historial) ? antecedentes(historial) : {};
+      permitePerfil = ![original, ...historial.map(turno => turno?.pregunta || '')].some(frase => esParaOtraPersona.test(plegar(frase)));
+    }
+    if (esParaOtraPersona.test(t)) {
+      permitePerfil = false;
+      if (usandoNombreDeCuenta) delete datos.nombre;
+      usandoNombreDeCuenta = false;
+    }
+    const nombrePerfil = permitePerfil ? obtenerNombre() : '';
+    if (!Object.hasOwn(datos,'nombre') && typeof nombrePerfil === 'string' && nombrePerfil.trim()) {
+      datos.nombre = nombrePerfil.trim().slice(0,100);
+      usandoNombreDeCuenta = true;
+    }
     if (!nuevo && !Object.keys(cambios).length) {
       const campo = pendiente();
       if (DATO_TERCERO.test(t) || SUPUESTO.test(t) || NEGADO.test(t)) {
-        return {texto:'Conservé los datos de tu trámite. ' + (campo ? preguntas[campo] : 'Puedes descargar esta versión o decirme qué dato tuyo quieres cambiar.'), bloques:escrito(datos)};
+        return {texto:'Conservé los datos de tu trámite. ' + (campo ? preguntas[campo] : 'Puedes descargar esta versión o decirme qué dato tuyo quieres cambiar.'), ...borrador()};
       }
       const usarAsi = /\b(?:descarg\w*|word|pdf|dejalo asi|asi esta bien|usar asi|sin (?:mas|esos) datos|omitir todo|omite todo)\b/.test(t);
       const omitir = /^(?:(?:prefiero |quiero )?(?:omitir(?:lo|la)?|salt(?:ar|a)(?:lo|la)?|pasar)|paso|siguiente|no (?:lo |la )?(?:se|tengo|recuerdo|conozco)|(?:no quiero|prefiero no) (?:dar|compartir|decir|poner)(?:lo|la)?|sin (?:ese |ese otro )?dato)[.! ]*$/u.test(t);
@@ -249,17 +266,18 @@ export function crearEscritor() {
         if (campo === 'nombre' && NOMBRE.test(valorLibre) && !/^(?:no|prefiero|quiero|cambia|me equivoque|dime|necesito)\b/.test(t)) cambios.nombre = valorLibre;
         else if (campo === 'oficina' && valorLibre.length <= 160 && !/[¿?;\n]/.test(valorLibre) && !/^(?:cambia|agrega|no|necesito|quiero|me equivoque)\b/.test(t)) cambios.oficina = valorLibre;
         else if (campo === 'folio' && /^[\p{L}\p{N}][\p{L}\p{N}._/-]{1,99}$/u.test(valorLibre)) cambios.folio = valorLibre;
-        else return {texto: campo ? preguntas[campo] + ' También puedes decir «omitir» o descargarlo así.' : 'Puedo cambiar cualquier dato. Dime, por ejemplo, «mi folio es…».', bloques:escrito(datos)};
+        else return {texto: campo ? preguntas[campo] + ' También puedes decir «omitir» o descargarlo así.' : 'Puedo cambiar cualquier dato. Dime, por ejemplo, «mi folio es…».', ...borrador()};
       }
     }
     if (!nuevo && datos.peticion && cambios.peticion && /\b(?:agrega|anade|incluye)(?:le)?\b/.test(t)) {
       cambios.peticion = datos.peticion + '\n' + cambios.peticion;
     }
+    if (Object.hasOwn(cambios,'nombre')) usandoNombreDeCuenta = false;
     Object.assign(datos,cambios);
     const falta = pendiente();
     const inicio = nuevo ? 'Aquí tienes tu escrito.' : 'Aquí tienes la versión actualizada.';
     return {texto: falta ? inicio + ' ' + preguntas[falta] + ' Puedes decir «omitir» o descargarlo así.' :
-      inicio + ' Puedes descargarlo en Word o PDF y firmarlo a mano.', bloques: escrito(datos)};
+      inicio + ' Puedes descargarlo en Word o PDF y firmarlo a mano.', ...borrador()};
   }
   return {responder,reiniciar};
 }
