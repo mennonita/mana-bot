@@ -73,6 +73,14 @@ function responseSources(rows) {
   return rows.map(({ publicId, titulo, url, jurisdiccion, revision }) => ({ id: publicId, titulo, url, jurisdiccion, revision }));
 }
 
+function mostrarFichas(rows) {
+  return reply({
+    modo: 'fichas',
+    text: rows.map(row => formatearRespuesta(row.fragmento)).join('\n\n'),
+    sources: responseSources(rows)
+  }, 503);
+}
+
 const CANTIDAD_CON_UNIDAD = /\b\d+(?:[.,]\d+)?\s*(?:por ciento|horas?|d[ií]as?|semanas?|mes(?:es)?|a[nñ]os?|minutos?|segundos?)\b|\b\d+(?:[.,]\d+)?\s*%/giu;
 
 function normalizarCantidad(text) {
@@ -149,7 +157,7 @@ export default {
       const key = await cacheKey(body.caseId, env.OPENAI_MODEL, rows);
       const cached = await env.DB.prepare('SELECT texto FROM explicaciones WHERE caso=? AND siguiente>unixepoch()').bind(key).first();
       if (cached?.texto) return reply({ text: formatearRespuesta(cached.texto), cached: true, sources: responseSources(rows) });
-      if (cached) return reply({}, cached.texto === null ? 202 : 503);
+      if (cached) return cached.texto === null ? reply({}, 202) : mostrarFichas(rows);
       // Una llamada por caso, modelo y versión de fuentes cada cinco minutos,
       // incluso con asistentes en distintas redes.
       const claim = await env.DB.prepare(
@@ -159,7 +167,7 @@ export default {
       const text = await explain(rows, env).catch(() => null);
       if (!text) {
         await env.DB.prepare("UPDATE explicaciones SET texto='' WHERE caso=?").bind(key).run();
-        return reply({}, 503);
+        return mostrarFichas(rows);
       }
       const payload = { text, sources: responseSources(rows) };
       await env.DB.prepare('UPDATE explicaciones SET texto=? WHERE caso=?').bind(text, key).run();

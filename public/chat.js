@@ -379,10 +379,11 @@ explain.addEventListener('click', async () => {
       await new Promise(resolve => setTimeout(resolve, 1500));
       response = await request();
     }
-    if (!response.ok || response.status === 202) throw new Error();
     const answer = await response.json();
+    const usarFichas = response.status === 503 && answer.modo === 'fichas';
+    if ((!response.ok && !usarFichas) || response.status === 202) throw new Error();
     if (pending === controller && answer.text && renderSources(answer.sources, caseId)) {
-      result.textContent = answer.text;
+      result.textContent = usarFichas ? 'Las fichas oficiales indican lo siguiente.\n\n' + answer.text : answer.text;
     } else if (pending === controller) {
       clearOutput();
       result.textContent = 'No pude verificar las dos fuentes oficiales. Revisa el ejemplo preparado y sus fuentes.';

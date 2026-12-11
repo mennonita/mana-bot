@@ -177,3 +177,17 @@ test('Aporte anónimo, reintento y retiro con folio',async()=>{
   assert.equal((await send('retirar',{folio})).status,200);
   assert.equal(await get(),undefined);
 });
+
+test('Si falla la IA guiada, ofrece los mismos extractos oficiales mientras se recupera', async t => {
+  const bindings = { ...env, DB: database() };
+  const provider = t.mock.method(globalThis, 'fetch', async () => Response.json({}, { status: 503 }));
+  for (let i = 0; i < 2; i++) {
+    const response = await chat({ caseId: 'detencion' }, bindings);
+    assert.equal(response.status, 503);
+    const data = await response.json();
+    assert.equal(data.modo, 'fichas');
+    assert.match(data.text, /guardar silencio/i);
+    assert.deepEqual(data.sources.map(f => f.id).sort(), ['cnpp-113', 'defensoria-jal']);
+  }
+  assert.equal(provider.mock.callCount(), 1);
+});
