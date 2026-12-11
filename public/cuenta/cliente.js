@@ -149,8 +149,13 @@ export function crearPerfil({ventana = globalThis.window, enviar = globalThis.fe
     async restaurar() {
       const llave = recordada();
       if (!llave) return false;
-      await ejecutar(op => abrirCon(op,llave,false));
-      return true;
+      try {
+        await ejecutar(op => abrirCon(op,llave,false));
+        return true;
+      } catch (error) {
+        if (error.status === 404) olvidar(llave);
+        throw error;
+      }
     },
     guardar(nombre) {
       return ejecutar(async op => {

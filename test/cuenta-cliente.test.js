@@ -141,3 +141,17 @@ test('Cerrar durante una lectura tardía impide que una respuesta reactive la cu
   const operacion=b.abrir(a.llave);await iniciada;a.cerrar();completar();
   await assert.rejects(operacion,/cancel/);assert(!b.activa);
 });
+
+test('un dispositivo olvida el acceso recordado si la cuenta se eliminó desde otro', async () => {
+  const { enviar } = servidor(), equipo = dispositivo();
+  const original = crearPerfil({ ventana: equipo.pestana(), enviar });
+  await original.crear('Nombre de prueba');
+  original.recordar(true);
+  const remoto = crearPerfil({ ventana: dispositivo().pestana(), enviar });
+  await remoto.abrir(original.llave);
+  await remoto.eliminar();
+  const nueva = crearPerfil({ ventana: equipo.pestana(), enviar });
+  await assert.rejects(nueva.restaurar(), { status: 404 });
+  assert.equal(await nueva.restaurar(), false);
+  assert.equal(equipo.guardado.size, 0);
+});
