@@ -8,10 +8,11 @@ import { readFileSync } from 'node:fs';
 function database() {
   const db = new DatabaseSync(':memory:');
   db.exec(readFileSync(new URL('../datos.sql', import.meta.url), 'utf8'));
-  return { prepare(sql) {
+  db.exec(readFileSync(new URL('../fuentes.sql', import.meta.url), 'utf8'));
+  return { exec(sql) { return db.exec(sql); }, prepare(sql) {
     const statement = db.prepare(sql);
     return { bind(...values) {
-      return { first: async () => statement.get(...values), run: async () => statement.run(...values) };
+      return { first: async () => statement.get(...values), run: async () => statement.run(...values), all: async () => ({ results: statement.all(...values) }) };
     } };
   } };
 }
@@ -41,7 +42,7 @@ test('El endpoint solo recibe casos del catálogo', async () => {
   }
 });
 
-test('Cada caso utiliza una ficha fija y recibe una explicación en JSON', async t => {
+test('Cada caso recupera sus fragmentos oficiales y adjunta las fuentes', async t => {
   const facts = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(url, 'https://api.openai.com/v1/responses');
@@ -55,9 +56,22 @@ test('Cada caso utiliza una ficha fija y recibe una explicación en JSON', async
   for (const caseId of ['detencion', 'cobro', 'violencia']) {
     const response = await chat({ caseId });
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { text: 'Texto simulado.', cached: false });
+    const answer = await response.json();
+    assert.equal(answer.text, 'Texto simulado.');
+    assert.equal(answer.cached, false);
+    assert.equal(answer.sources.length, 2);
+    assert(answer.sources.every(source => source.url.startsWith('https://') && source.titulo && source.jurisdiccion));
+    const expectedIds = {
+      detencion: ['cnpp-113', 'defensoria-jal'],
+      cobro: ['fiscalia-jal', 'cedhj-queja'],
+      violencia: ['cjm-servicios', 'cjm-sedes']
+    };
+    assert.deepEqual(answer.sources.map(source => source.id).sort(), expectedIds[caseId].sort());
   }
   assert.equal(new Set(facts).size, 3);
+  assert(facts[0].includes('En México, cuando detienen a una persona adulta'));
+  assert(facts[1].includes('La Fiscalía Anticorrupción de Jalisco recibe denuncias'));
+  assert(facts[2].includes('En Jalisco, los Centros de Justicia para las Mujeres ofrecen orientación legal y psicológica'));
 });
 
 test('El público comparte la explicación sin gastar una llamada por persona', async t => {
@@ -72,8 +86,62 @@ test('El público comparte la explicación sin gastar una llamada por persona', 
   const batch = await Promise.all(Array.from({length: 150}, () => chat({caseId:'violencia'}, bindings)));
   assert(batch.every(r => [200,202].includes(r.status)));
   assert.equal(count, 1);
-  assert.deepEqual(await (await chat({caseId:'violencia'},bindings)).json(),
-    {text:'El centro abre las 24 horas.',cached:true});
+  const cached = await (await chat({caseId:'violencia'},bindings)).json();
+  assert.equal(cached.text, 'El centro abre las 24 horas.');
+  assert.equal(cached.cached, true);
+  assert.deepEqual(cached.sources.map(source => source.id).sort(), ['cjm-sedes', 'cjm-servicios']);
+});
+
+
+test('La respuesta se bloquea si falta una fuente oficial esperada', async t => {
+  const bindings = { ...env, DB: database() };
+  bindings.DB.exec("DELETE FROM fuentes_fts WHERE id='cedhj-queja'");
+  let count = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    count++;
+    return Response.json({ status: 'completed', output: [
+      { type: 'message', content: [{ type: 'output_text', text: 'Texto simulado.' }] }
+    ] });
+  });
+  assert.equal((await chat({ caseId: 'cobro' }, bindings)).status, 503);
+  assert.equal(count, 0);
+});
+
+test('La URL canónica y el fragmento de cada fuente deben ser válidos', async t => {
+  let count = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    count++;
+    return Response.json({ status: 'completed', output: [
+      { type: 'message', content: [{ type: 'output_text', text: 'Texto simulado.' }] }
+    ] });
+  });
+  for (const sql of [
+    "UPDATE fuentes_fts SET url='https://redcjm.jalisco.gob.mx/paginared_sedes' WHERE id='cjm-servicios'",
+    "UPDATE fuentes_fts SET fragmento='   ' WHERE id='cjm-servicios'"
+  ]) {
+    const bindings = { ...env, DB: database() };
+    bindings.DB.exec(sql);
+    assert.equal((await chat({ caseId: 'violencia' }, bindings)).status, 503);
+  }
+  assert.equal(count, 0);
+});
+
+test('El cambio de un fragmento invalida el cache aunque conserve el ID y la revisión', async t => {
+  const bindings = { ...env, DB: database() };
+  let count = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    count++;
+    return Response.json({ status: 'completed', output: [
+      { type: 'message', content: [{ type: 'output_text', text: 'Texto simulado.' }] }
+    ] });
+  });
+  const first = await chat({ caseId: 'cobro' }, bindings);
+  assert.equal(first.status, 200);
+  bindings.DB.exec("UPDATE fuentes_fts SET fragmento='La Fiscalía recibe denuncias de corrupción en línea.' WHERE id='fiscalia-jal'");
+  const second = await chat({ caseId: 'cobro' }, bindings);
+  assert.equal(second.status, 200);
+  assert.equal((await second.json()).cached, false);
+  assert.equal(count, 2);
 });
 
 test('Un dato numérico ajeno a la ficha o un enlace activa el respaldo', async t => {

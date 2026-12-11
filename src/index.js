@@ -1,17 +1,79 @@
 // Adapted from cloudflare/templates/llm-chat-app-template (MIT, see LICENSE).
 import { aportes } from './aportes.js';
 
+const CORPUS_REVISION = '2026-12-11.1';
 const cases = new Map([
-  ['detencion', 'Una persona adulta imputada tiene derecho a conocer el motivo de la detención, guardar silencio y comunicarse con un familiar y con su defensa. Puede solicitar un defensor público.'],
-  ['cobro', 'La Fiscalía Anticorrupción de Jalisco recibe denuncias sobre posibles hechos de corrupción. La CEDHJ atiende quejas por posibles violaciones de derechos humanos de autoridades locales.'],
-  ['violencia', 'El Centro de Justicia para las Mujeres de Guadalajara brinda atención gratuita las 24 horas, asesoría jurídica, apoyo psicológico y orientación para solicitar medidas de protección.']
+  ['detencion', {
+    match: 'detencion OR defensa',
+    evidence: {
+      'cnpp-113': { jurisdiccion: 'MX', url: 'https://www.diputados.gob.mx/LeyesBiblio/pdf/CNPP.pdf#page=32' },
+      'defensoria-jal': { jurisdiccion: 'JAL', url: 'https://misprogramas.jalisco.gob.mx/programas/panel/programa/229' }
+    }
+  }],
+  ['cobro', {
+    match: 'cobro OR denuncia OR queja',
+    evidence: {
+      'fiscalia-jal': { jurisdiccion: 'JAL', url: 'https://fiscaliaanticorrupcion.jalisco.gob.mx/denuncia' },
+      'cedhj-queja': { jurisdiccion: 'JAL', url: 'https://cedhj.org.mx/formulario_queja' }
+    }
+  }],
+  ['violencia', {
+    match: 'violencia OR proteccion',
+    evidence: {
+      'cjm-servicios': { jurisdiccion: 'JAL', url: 'https://redcjm.jalisco.gob.mx/paginared_servicios' },
+      'cjm-sedes': { jurisdiccion: 'JAL', url: 'https://redcjm.jalisco.gob.mx/paginared_sedes' }
+    }
+  }]
 ]);
 
 function reply(body, status = 200) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
-async function explain(facts, env) {
+function isOfficialRow(row, expected) {
+  if (!row || row.revision !== CORPUS_REVISION || row.jurisdiccion !== expected.jurisdiccion) return false;
+  if (typeof row.titulo !== 'string' || !row.titulo.trim() || typeof row.fragmento !== 'string' || !row.fragmento.trim()) return false;
+  try {
+    const url = new URL(row.url);
+    return url.protocol === 'https:' && url.href === expected.url && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+async function retrieve(caseId, env) {
+  const config = cases.get(caseId);
+  const result = await env.DB.prepare(
+    'SELECT id, caso, jurisdiccion, titulo, url, revision, claves, fragmento ' +
+    'FROM fuentes_fts ' +
+    'WHERE fuentes_fts MATCH ? AND caso = ? AND jurisdiccion IN (\'MX\', \'JAL\') AND revision = ? ' +
+    'ORDER BY bm25(fuentes_fts) LIMIT 2'
+  ).bind(config.match, caseId, CORPUS_REVISION).all();
+  const rows = Array.isArray(result) ? result : result?.results;
+  const expectedIds = Object.keys(config.evidence);
+  if (!Array.isArray(rows) || rows.length !== expectedIds.length) return null;
+  if (new Set(rows.map(row => row.id)).size !== expectedIds.length) return null;
+  if (expectedIds.some(id => !rows.some(row => row.id === id && isOfficialRow(row, config.evidence[id])))) return null;
+  if (rows.some(row => row.caso !== caseId || !isOfficialRow(row, config.evidence[row.id]))) return null;
+  return rows;
+}
+
+async function cacheKey(caseId, model, rows) {
+  const material = JSON.stringify(rows.map(row => [
+    row.id, row.caso, row.jurisdiccion, row.titulo, row.url,
+    row.revision, row.claves, row.fragmento
+  ]));
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(material));
+  const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  return [model, 'rag', CORPUS_REVISION, caseId, hex].join('/');
+}
+
+function responseSources(rows) {
+  return rows.map(({ id, titulo, url, jurisdiccion, revision }) => ({ id, titulo, url, jurisdiccion, revision }));
+}
+
+async function explain(rows, env) {
+  const facts = rows.map(row => row.fragmento).join('\n\n');
   const response = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
     headers: {
@@ -21,7 +83,7 @@ async function explain(facts, env) {
     body: JSON.stringify({
       model: env.OPENAI_MODEL,
       store: false,
-      instructions: 'Explica la ficha en dos frases sencillas de español mexicano, en texto plano. Usa solo los hechos de la ficha. Evita consejos individuales, datos de contacto, citas, plazos, enlaces o promesas.',
+      instructions: 'Resume en una o dos frases sencillas de español mexicano lo que dicen los extractos oficiales. Usa solo esos extractos. Evita consejos individuales, datos de contacto, citas, plazos, enlaces, promesas o afirmaciones que no aparezcan ahí. La aplicación mostrará aparte las fuentes consultadas.',
       input: facts,
       max_output_tokens: 650
     }),
@@ -54,22 +116,26 @@ export default {
     if (!cases.has(body?.caseId) || Object.keys(body).length !== 1) return reply({}, 400);
     if (!enabled) return reply({}, 503);
     try {
-      const key = [env.OPENAI_MODEL, 'v2', body.caseId].join('/');
+      const rows = await retrieve(body.caseId, env);
+      if (!rows) return reply({}, 503);
+      const key = await cacheKey(body.caseId, env.OPENAI_MODEL, rows);
       const cached = await env.DB.prepare('SELECT texto FROM explicaciones WHERE caso=? AND siguiente>unixepoch()').bind(key).first();
-      if (cached?.texto) return reply({ text: cached.texto, cached: true });
+      if (cached?.texto) return reply({ text: cached.texto, cached: true, sources: responseSources(rows) });
       if (cached) return reply({}, cached.texto === null ? 202 : 503);
-      // Una llamada por caso cada cinco minutos, incluso con asistentes en distintas redes.
+      // Una llamada por caso, modelo y versión de fuentes cada cinco minutos,
+      // incluso con asistentes en distintas redes.
       const claim = await env.DB.prepare(
         'INSERT INTO explicaciones(caso,texto,siguiente) VALUES (?,NULL,unixepoch()+300) ON CONFLICT(caso) DO UPDATE SET texto=NULL,siguiente=unixepoch()+300 WHERE siguiente<=unixepoch() RETURNING caso'
       ).bind(key).first();
       if (!claim) return reply({}, 202);
-      const text = await explain(cases.get(body.caseId), env).catch(() => null);
+      const text = await explain(rows, env).catch(() => null);
       if (!text) {
         await env.DB.prepare("UPDATE explicaciones SET texto='' WHERE caso=?").bind(key).run();
         return reply({}, 503);
       }
-      await env.DB.prepare('UPDATE explicaciones SET texto=? WHERE caso=?').bind(text,key).run();
-      return reply({ text, cached: false });
+      const payload = { text, sources: responseSources(rows) };
+      await env.DB.prepare('UPDATE explicaciones SET texto=? WHERE caso=?').bind(text, key).run();
+      return reply({ ...payload, cached: false });
     } catch {
       return reply({}, 503);
     }
