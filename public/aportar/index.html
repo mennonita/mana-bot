@@ -1,74 +1,11 @@
 <!doctype html>
 <html lang="es-MX">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="referrer" content="no-referrer">
-  <title>Comparte una maña · Maña Bot</title>
-  <link rel="stylesheet" href="../estilos.css">
-  <style>
-    main.aporte-info {
-      display: block;
-      width: min(760px, 90%);
-      padding: clamp(36px, 8vh, 84px) 0;
-    }
-    .aporte-card {
-      margin-top: 28px;
-      padding: clamp(20px, 4vw, 36px);
-      border: 1px solid var(--edge);
-      border-radius: 22px;
-      background: #fff;
-      box-shadow: 0 13px 45px #143e3909;
-    }
-    .aporte-card p + p { margin-top: 14px; }
-    .aporte-card .cta {
-      display: inline-block;
-      margin: 22px 0 4px;
-      padding: 12px 20px;
-      border-radius: 12px;
-      background: var(--ink);
-      color: #fff;
-      font-weight: 700;
-      text-decoration: none;
-    }
-    .aporte-card .cta:hover { background: var(--jade); }
-    .aporte-card details { margin-top: 24px; }
-    .aporte-card details p { margin-top: 14px; }
-    .aporte-ejemplos { margin-top: 18px; padding-left: 1.2rem; }
-    .aporte-ejemplos li + li { margin-top: 8px; }
-    .aviso-demo { color: var(--muted); font-size: .9rem; }
-    @media (max-width: 760px) {
-      main.aporte-info { padding: 28px 0 38px; }
-      .aporte-card { margin-top: 20px; border-radius: 18px; }
-    }
-  </style>
-</head>
-<body>
-  <header><div class="bar">
-    <div class="brand"><span aria-hidden="true">~</span>Maña Bot</div>
-    <a href="/">Volver a la demo</a>
-  </div></header>
-  <main class="aporte-info">
-    <p class="eyebrow">Aportación conversacional · Demo</p>
-    <h1>Comparte una maña<span>.</span></h1>
-    <p class="intro">Cuéntanos en el chat qué traba has observado y qué opción conviene investigar. La conversación reúne categorías generales; el equipo revisa las aportaciones antes de incorporarlas.</p>
-    <section class="aporte-card" aria-labelledby="como-compartir">
-      <h2 id="como-compartir">Empieza desde el chat</h2>
-      <p>Escribe <strong>“Quiero compartir una maña”</strong>. Puedes mencionar varios datos en un mismo mensaje; el chat preguntará únicamente por lo que falte y te mostrará un resumen para revisar.</p>
-      <p>También puedes escribir <strong>“Quiero retirar una aportación”</strong> y seguir los pasos de confirmación con el folio que recibiste.</p>
-      <a class="cta" href="/#aportar">Ir al chat de aportaciones</a>
-      <p class="aviso-demo">Demo estática: no es un generador personalizado ni una plantilla aprobada por una autoridad. No escribas nombres, domicilios, teléfonos, folios de trámites ni detalles que identifiquen a una persona o un caso.</p>
-      <details>
-        <summary>Aviso de privacidad de esta demo</summary>
-        <p>Después de tu confirmación, el sistema envía cuatro categorías del catálogo (entidad o ámbito, materia, traba y opción a investigar) y un folio aleatorio a una base privada de Cloudflare. No envía el texto libre de la conversación. El equipo usa las categorías para priorizar ejemplos, verificar fuentes y preparar pruebas del proyecto. Las aportaciones quedan pendientes de revisión; no se envían a OpenAI.</p>
-        <p>Cloudflare procesa información técnica de la conexión, como la dirección IP, para prestar el servicio. La tabla de aportes conserva las categorías, el folio y el estado de revisión. <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Consulta la política de privacidad de Cloudflare ↗</a></p>
-        <p>Guarda el folio de confirmación si quieres solicitar el retiro de tu aportación. El retiro requiere una segunda confirmación. «Justicia a Mano, A.C.» es una organización ficticia del ejercicio. Esta demostración no ofrece representación jurídica.</p>
-      </details>
-    </section>
-    <ul class="aporte-ejemplos">
-      <li>Federal, materia laboral, trámite sin respuesta, consultar el procedimiento oficial.</li>
-      <li>Jalisco, materia administrativa, negativa a recibir un escrito, solicitar un acuse.</li>
-    </ul>
-  </main>
-</body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comparte una maña en el chat</title>
+<script>
+const destino = { '#aviso': './aviso.html', '#retiro': '/#retirar', '#borrar': '/#retirar' };
+location.replace(destino[location.hash] || '/#aportar');
+</script>
+<noscript><p><a href="/#aportar">Abrir el chat de aportaciones</a> · <a href="./aviso.html">Aviso de privacidad</a></p></noscript>
 </html>
