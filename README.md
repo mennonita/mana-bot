@@ -6,7 +6,7 @@
 
 ## Prueba la demo del hackatón
 
-Abre la [demo pública de Maña Bot](https://mana-bot.fabricio-836.workers.dev/). Para probar los ejemplos sin conexión, sigue estos pasos.
+Abre la [demo pública de Maña Bot](https://mana-bot.fabricio-836.workers.dev/). En **Escribe tu pregunta** plantea un ejemplo ficticio con tus palabras y pulsa **Enviar pregunta**. Puedes preguntar por otra materia o continuar el mismo asunto. Abre las fuentes de la respuesta para consultar el documento original. Para probar únicamente los ejemplos sin conexión, sigue estos pasos.
 
 1. Descarga el ZIP desde **Code → Download ZIP** y descomprímelo.
 2. Abre **public/index.html** en un navegador. Los ejemplos funcionan sin instalar programas, abrir una cuenta o configurar una clave de IA.
@@ -14,7 +14,7 @@ Abre la [demo pública de Maña Bot](https://mana-bot.fabricio-836.workers.dev/)
 
 ![Vista de la demo de Maña Bot con el caso de detención de un familiar](docs/vista.jpg)
 
-La demo muestra tres situaciones ficticias de Jalisco. Los teléfonos y enlaces de ayuda están incluidos en la página y siguen disponibles si falla el servicio de IA.
+Además del chat, la página incluye tres ejemplos guiados de Jalisco. Los teléfonos y enlaces de ayuda están incluidos en la página y siguen disponibles si falla el servicio de IA.
 
 | Situación | Orientación y fuentes |
 | --- | --- |
@@ -32,7 +32,9 @@ El formulario no admite nombres, testimonios, documentos ni escritos libres. Cad
 
 ## Desarrollo local
 
-La interfaz usa HTML, CSS y JavaScript. Al pulsar **Explicar con IA**, el Worker busca en Cloudflare D1 los fragmentos oficiales del caso seleccionado. La búsqueda usa texto completo (FTS5), la jurisdicción y una revisión concreta del catálogo. OpenAI recibe los fragmentos recuperados y redacta una explicación breve. El servidor proporciona los enlaces oficiales para que la persona pueda abrirlos. Los canales de ayuda y el ejemplo preparado se pueden consultar aunque falle la búsqueda o la generación.
+La interfaz usa HTML, CSS y JavaScript. El chat libre envía la pregunta y hasta dos intercambios previos al Worker. Consulta la revisión indicada en `CHAT_CORPUS_REVISION` y puede buscar en sitios oficiales mexicanos para responder otros temas. Ante falta de sustento pide precisar la consulta. La conversación se mantiene en la pestaña mientras está abierta. Escribe ejemplos ficticios sin datos personales. El servidor configura las solicitudes a OpenAI con `store: false`. D1 guarda contadores agregados de uso del chat libre.
+
+ Al pulsar **Explicar con IA**, el Worker busca en Cloudflare D1 los fragmentos oficiales del caso seleccionado. La búsqueda usa texto completo (FTS5), la jurisdicción y una revisión concreta del catálogo. OpenAI recibe los fragmentos recuperados y redacta una explicación breve. El servidor proporciona los enlaces oficiales para que la persona pueda abrirlos. Los canales de ayuda y el ejemplo preparado se pueden consultar aunque falle la búsqueda o la generación.
 
 El catálogo de esta demo contiene seis fichas en [fuentes.sql](fuentes.sql). Los derechos de la persona imputada se apoyan en una fuente nacional. Las instituciones y servicios del piloto corresponden a Jalisco. Para ampliar la cobertura, agrega las fuentes de la entidad y comprueba qué afirmaciones sustenta cada una antes de publicarlas. El formulario alimenta una cola de revisión separada.
 
@@ -51,7 +53,7 @@ Abre la URL local que muestra Wrangler. Las pruebas usan respuestas simuladas y 
 
 ## Evolución prevista
 
-Queremos ampliar el catálogo por jurisdicción, documentar la vigencia de las fuentes y evaluar agentes que preparen borradores editables bajo revisión profesional. La versión del hackatón usa ejemplos cerrados y fichas preparadas. Las aportaciones al proyecto requieren validación y no entrenan automáticamente un modelo.
+Queremos ampliar el catálogo por jurisdicción, documentar la vigencia de las fuentes y evaluar agentes que preparen borradores editables bajo revisión profesional. La versión del hackatón combina conversación abierta, un catálogo de fichas con revisión identificada y ejemplos guiados. Las aportaciones al proyecto requieren validación y no entrenan automáticamente un modelo.
 
 ## Licencia y atribución
 

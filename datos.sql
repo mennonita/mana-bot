@@ -11,3 +11,9 @@ CREATE TABLE IF NOT EXISTS explicaciones (
   texto TEXT,
   siguiente INTEGER NOT NULL
 );
+
+-- Contadores agregados del chat público. No contienen preguntas ni datos de visitantes.
+CREATE TABLE IF NOT EXISTS chat_cuota (
+  minuto INTEGER PRIMARY KEY,
+  total INTEGER NOT NULL
+);

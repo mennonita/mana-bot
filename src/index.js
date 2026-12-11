@@ -1,5 +1,6 @@
 // Adapted from cloudflare/templates/llm-chat-app-template (MIT, see LICENSE).
 import { aportes } from './aportes.js';
+import { preguntas } from './preguntas.js';
 
 const CORPUS_REVISION = '2026-12-11.1';
 const cases = new Map([
@@ -104,6 +105,7 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if (pathname === '/api/preguntas') return preguntas(request, env);
     if (pathname === '/api/aportes' || pathname === '/api/retirar') {
       return aportes(request, env, pathname === '/api/retirar');
     }

@@ -7,7 +7,8 @@
     "binding": "ASSETS"
   },
   "vars": {
-    "OPENAI_MODEL": "gpt-6.2-sol"
+    "OPENAI_MODEL": "gpt-6.2-sol",
+    "CHAT_CORPUS_REVISION": "2026-12-11.1"
   },
   "ratelimits": [
     {
@@ -15,6 +16,14 @@
       "namespace_id": "7215",
       "simple": {
         "limit": 600,
+        "period": 60
+      }
+    },
+    {
+      "name": "CHAT_LIMIT",
+      "namespace_id": "7216",
+      "simple": {
+        "limit": 180,
         "period": 60
       }
     }
