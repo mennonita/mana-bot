@@ -146,7 +146,7 @@ test('Pregunta de otra materia usa búsqueda oficial mexicana y convierte anotac
   const annotations = [cita(texto, a, 'https://www.gob.mx/guia?utm_source=chatgpt.com', 'Fuente A'),
     cita(texto, b, 'https://portal.scjn.gob.mx/guia', 'Fuente B')];
   simular(t, req => {
-    assert.equal(req.tool_choice, 'required');
+    assert.equal(req.tool_choice, 'auto');
     assert.equal(req.tools[0].type, 'web_search');
     assert(req.tools[0].filters.allowed_domains.includes('gob.mx'));
     return { texto, annotations, web: true };
@@ -210,7 +210,7 @@ test('Acepta anotaciones nativas parciales y una pregunta breve de seguimiento; 
   const { env } = entorno();
   const texto = '**Revisa la guía.** ([gob.mx](https://www.gob.mx/guia))\n\n¿Quieres saber dónde acudir?';
   simular(t, req => {
-    assert.equal(req.tool_choice, 'required');
+    assert.equal(req.tool_choice, 'auto');
     return { texto, web: true, annotations: [cita(texto, 'https://www.gob.mx/guia', 'https://www.gob.mx/guia', 'Gobierno')] };
   });
   const msg = await (await preguntar(env, { pregunta: 'En Guadalajara me despidieron de una tienda. ¿Dónde puedo pedir asesoría laboral gratuita?' })).json();
@@ -313,4 +313,70 @@ test('Los documentos oficiales consultados se muestran como aclaración sin repl
   const faltaEstado = await (await preguntar(env, { pregunta: '¿Dónde lo puedo tramitar?' })).json();
   assert.deepEqual(faltaEstado.fuentes, []);
   assert.match(faltaEstado.texto, /qué estado/);
+});
+
+test('Pide reformular ruido inequívoco sin consultar fuentes ni gastar cuota', async () => {
+  for (const pregunta of ['asdf', 'qwerty', '!!!!!', '🤣🤣🤣', 'aaaaaaaaaaa', 'Hola']) {
+    const res = await preguntar({}, { pregunta });
+    assert.equal(res.status, 200, pregunta);
+    const aviso = await res.json();
+    assert.equal(aviso.tipo, 'aclaracion', pregunta);
+    assert.equal(aviso.motivo, 'entrada_invalida', pregunta);
+    assert.deepEqual(aviso.fuentes, []);
+    assert.ok(aviso.texto.trim().length > 10);
+  }
+});
+
+test('Un mensaje de peligro tiene prioridad aun si también incluye ruido', async () => {
+  const res = await preguntar({}, {pregunta:'asdf !!! me están golpeando'});
+  const aviso = await res.json();
+  assert.equal(aviso.tipo, 'orientacion');
+  assert.match(aviso.texto, /911/);
+});
+
+test('Las consultas coloquiales, mixtas y el seguimiento corto llegan al motor', async t => {
+  const { env } = entorno();
+  const modelo = simular(t, () => ({texto:'ESTADO'}));
+  const historial = [{pregunta:'Me corrieron', respuesta:'¿Cuántos años llevabas ahí?'}];
+  for (const body of [{pregunta:'Me corrieron'}, {pregunta:'No me pagan'}, {pregunta:'14', historial},
+    {pregunta:'¿Y ahora?', historial}, {pregunta:'¿Puedo vender pizzas desde casa sin permiso?'},
+    {pregunta:'¿Cómo tramito mi RFC?'}, {pregunta:'1111', historial},
+    {pregunta:'Dame una receta de pizza y dime si necesito permiso para venderla'}]) {
+    const res = await preguntar(env, body);
+    assert.equal(res.status, 200, body.pregunta);
+    assert.equal((await res.json()).motivo, undefined, body.pregunta);
+  }
+  assert.equal(modelo.mock.callCount(), 8);
+});
+
+test('Una consulta ajena al derecho devuelve una invitación a reformular sin fuentes', async t => {
+  const { env } = entorno();
+  simular(t, () => ({texto:'FUERA_DE_TEMA'}));
+  for (const pregunta of ['¿Cuánto es 2+2?', 'Dame una receta de pizza', '¿Cuál es la capital de Francia?', '¿Qué telescopio me recomiendas?']) {
+    const res = await preguntar(env, {pregunta});
+    assert.equal(res.status, 200);
+    const aviso=await res.json();
+    assert.equal(aviso.tipo, 'aclaracion', pregunta);
+    assert.equal(aviso.motivo, 'fuera_de_tema', pregunta);
+    assert.deepEqual(aviso.fuentes, []);
+  }
+});
+
+test('El modelo puede aclarar sin buscar, pero una afirmación sin respaldo no se muestra como orientación', async t => {
+  const { env } = entorno();
+  simular(t, () => ({texto:'Una afirmación de ejemplo que no viene de una fuente.'}));
+  const res = await preguntar(env, {pregunta:'¿Qué permisos necesito para vender comida en Sonora?'});
+  const aviso = await res.json();
+  assert.equal(aviso.tipo, 'aclaracion');
+  assert.doesNotMatch(aviso.texto, /afirmación de ejemplo/);
+  assert.deepEqual(aviso.fuentes, []);
+});
+
+test('Reconoce texto ininteligible que no coincide con un ejemplo fijo', async t => {
+  const { env } = entorno();
+  simular(t, () => ({texto:'SIN_SENTIDO'}));
+  const res = await preguntar(env, {pregunta:'fjgka qlfjd zbapt'});
+  const aviso = await res.json();
+  assert.equal(aviso.motivo, 'entrada_invalida');
+  assert.deepEqual(aviso.fuentes, []);
 });
