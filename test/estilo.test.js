@@ -43,6 +43,17 @@ test('No corta citas, porcentajes decimales, URL ni abreviaturas', () => {
   assert.match(formatted, /por ejemplo/);
 });
 
+test('Mantiene junto a su cita final un párrafo que funciona como una sola unidad de evidencia', () => {
+  const input = [
+    'La autoridad revisa cada solicitud y valora las circunstancias que expone la persona antes de determinar qué orientación corresponde.',
+    'La respuesta depende de las atribuciones de la institución y de la información que se haya podido verificar en las fuentes oficiales disponibles.',
+    'La persona puede consultar el portal citado para conocer los requisitos aplicables y confirmar si su situación concreta está dentro de ese servicio.',
+    '[1]'
+  ].join(' ');
+  assert(input.length > 420);
+  assert.equal(formatearRespuesta(input), input);
+});
+
 test('Conserva una cita textual completa y mantiene sus referencias junto al pasaje', () => {
   const quotation = '«La persona imputada tiene derecho a guardar silencio. La autoridad debe informar el motivo.»';
   const input = quotation + ' [1]. La norma consultada explica ese derecho. [2]. La autoridad aplica las reglas del procedimiento.';

@@ -7,6 +7,14 @@ export const ESTILO_HUMANIZER = [
 
 const CITATION = /\[\s*\d+(?:\s*,\s*\d+)*\s*\]/y;
 const REFERENCE_AT_END = /(?:\[\s*\d+(?:\s*,\s*\d+)*\s*\]|【[^】]+】|[^]+)\s*[.!?…"”»’)]*\s*$/u;
+const REFERENCE_MARKER = /\[\s*\d+(?:\s*,\s*\d+)*\s*\]|【[^】]+】|[^]+/u;
+const TERMINAL_REFERENCE_GROUP = /(?:\[\s*\d+(?:\s*,\s*\d+)*\s*\]|【[^】]+】|[^]+)(?:\s*(?:\[\s*\d+(?:\s*,\s*\d+)*\s*\]|【[^】]+】|[^]+))*\s*[.!?…"”»’)]*\s*$/u;
+
+function hasOnlyTerminalReferenceGroup(paragraph) {
+  const group = TERMINAL_REFERENCE_GROUP.exec(paragraph);
+  if (!group) return false;
+  return !REFERENCE_MARKER.test(paragraph.slice(0, group.index));
+}
 const OPEN_QUOTES = new Map([
   ['“', '”'], ['„', '”'], ['«', '»'], ['‹', '›'], ['"', '"']
 ]);
@@ -95,6 +103,8 @@ function words(text) {
 }
 
 function formatParagraph(paragraph) {
+  if (hasOnlyTerminalReferenceGroup(paragraph)) return paragraph;
+
   const spans = sentenceSpans(paragraph);
   if (spans.length < 2 || (paragraph.length <= 420 && spans.length <= 2)) return paragraph;
 
@@ -122,7 +132,7 @@ function formatParagraph(paragraph) {
 export function formatearRespuesta(texto) {
   if (typeof texto !== 'string' || !texto) return texto;
 
-  // Keep existing paragraph boundaries so separate source passages stay distinct.
+  // Respeta los párrafos existentes para mantener separados los pasajes de distintas fuentes.
   const parts = texto.split(/(\r?\n[ \t]*\r?\n+)/u);
   for (let index = 0; index < parts.length; index += 2) {
     parts[index] = formatParagraph(parts[index]);
