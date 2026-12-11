@@ -76,3 +76,50 @@ input, textarea { caret-color: var(--link); }
 .mana-tilde { display: inline-block; position: relative; }
 .mana-tilde::before { content: ""; position: absolute; top: .12em; left: .07em; width: .45em; height: .14em; background: currentColor; clip-path: polygon(0 69%,21% 12%,42% 12%,66% 48%,83% 48%,100% 0,100% 43%,84% 96%,64% 96%,39% 60%,22% 60%,0 100%); }
 @media (forced-colors: active) { .mana-tilde::before { background: CanvasText; forced-color-adjust: none; } }
+
+/* El chat de portada y la página Consultar comparten el indicador. */
+.busqueda-fuentes {
+  display: block;
+  position: relative;
+  width: 3.25rem;
+  height: 2.5rem;
+  margin: .65rem 0 .8rem;
+  color: var(--mana-grape);
+  border: 1.5px solid currentColor;
+  border-radius: .3rem;
+  background:
+    linear-gradient(currentColor, currentColor) .48rem .55rem / 1.2rem 2px no-repeat,
+    linear-gradient(currentColor, currentColor) .48rem 1rem / 2.2rem 2px no-repeat,
+    linear-gradient(currentColor, currentColor) .48rem 1.45rem / 1.75rem 2px no-repeat,
+    var(--mana-paper);
+}
+.busqueda-lupa {
+  position: absolute;
+  top: .35rem;
+  left: .6rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: .15rem solid var(--mana-ink);
+  border-radius: 50%;
+  background: var(--mana-mint);
+}
+.busqueda-lupa::after {
+  content: '';
+  position: absolute;
+  top: 83%;
+  left: 83%;
+  width: .63rem;
+  height: .16rem;
+  border-radius: .1rem;
+  background: var(--mana-ink);
+  transform-origin: left center;
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .busqueda-lupa { animation: recorrer-documento 2.4s ease-in-out infinite; }
+  @keyframes recorrer-documento {
+    0%, 100% { transform: translate(0, 0); }
+    38% { transform: translate(.95rem, .06rem); }
+    68% { transform: translate(.35rem, .72rem); }
+  }
+}

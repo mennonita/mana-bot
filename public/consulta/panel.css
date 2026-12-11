@@ -29,7 +29,6 @@ body:has(#panel-consulta[open]) { overflow: hidden; }
 .panel-lectura .chat-answer p { margin: .7rem 0; }
 .panel-lectura .chat-answer { line-height: 1.58; }
 .panel-lectura .chat-answer.is-pending { color: var(--mana-text-muted); font-size: .95rem; }
-.panel-lectura .response-title:has(+ .is-pending)::before { content: ''; display: inline-block; width: .45em; height: .45em; background: var(--mana-grape); border-radius: 50%; vertical-align: .08em; margin-right: .45em; }
 .panel-lectura .chat-sources { padding-top: .9rem; margin-top: 1.15rem; border-top: 1px solid var(--borde-panel); }
 .panel-lectura .chat-sources h3 { margin: 0; font-size: 1rem; }
 .panel-lectura .sources-note, .panel-lectura .source-meta { color: var(--mana-text-muted); font-size: .84rem; }

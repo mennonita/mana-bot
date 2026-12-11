@@ -547,7 +547,13 @@ async function requestQuestion(question, references) {
   const timer = setTimeout(() => controller.abort(), 90000);
   activeQuestionTimer = timer;
   references.responseKind.textContent = 'Consultando fuentes oficiales';
-  references.answerText.textContent = 'La respuesta aparecerá aquí.';
+  const documento = document.createElement('span');
+  documento.className = 'busqueda-fuentes';
+  documento.setAttribute('aria-hidden', 'true');
+  const lupa = document.createElement('span');
+  lupa.className = 'busqueda-lupa';
+  documento.append(lupa);
+  references.answerText.replaceChildren(documento);
   references.answerText.classList.add('is-pending');
   references.turnStatus.textContent = '';
   references.retry.hidden = true;
