@@ -32,9 +32,10 @@ function simular(t, generar) {
     const req = JSON.parse(init.body);
     assert.equal(req.store, false);
     assert.equal(req.max_tool_calls, 1);
-    const { texto, annotations = [], web = false } = generar(req, JSON.parse(req.input));
+    assert.deepEqual(req.include, ['web_search_call.action.sources']);
+    const { texto, annotations = [], web = false, action } = generar(req, JSON.parse(req.input));
     return Response.json({ status: 'completed', output: [
-      ...(web ? [{ type: 'web_search_call', status: 'completed' }] : []),
+      ...(web ? [{ type: 'web_search_call', status: 'completed', action }] : []),
       { type: 'message', content: [{ type: 'output_text', text: texto, annotations }] }
     ] });
   });
@@ -212,4 +213,31 @@ test('Fallas del proveedor dan un mensaje temporal sin exponer datos', async t =
   const res = await preguntar(env, { pregunta: '¿Dónde?' });
   assert.equal(res.status, 503);
   assert.doesNotMatch(await res.text(), /detalle privado/);
+});
+
+test('Los documentos oficiales consultados se muestran como aclaración sin replicar prosa no citada', async t => {
+  const { env } = entorno();
+  const sources = [
+    { type: 'url', url: 'https://mint.example/hoja' }, { type: 'url', url: 'https://www.gob.mx/' },
+    { type: 'url', url: 'https://www.gob.mx/busqueda?tema=laboral' },
+    { type: 'url', url: 'https://www.gob.mx/profedet/guia', title: 'Guía laboral | Gobierno | gob.mx' },
+    { type: 'url', url: 'https://www.gob.mx/profedet/guia?utm_source=chatgpt.com' },
+    { type: 'url', url: 'https://trabajo.jalisco.gob.mx/defensa' },
+    { type: 'url', url: 'https://www.gob.mx/profedet/asesoria' },
+    { type: 'url', url: 'https://www.gob.mx/profedet/manual' }
+  ];
+  let texto;
+  simular(t, () => ({ texto, web: true, action: { type: 'search', sources } }));
+  for (texto of ['FUENTE', 'Texto sin cita que no debe publicarse.']) {
+    const msg = await (await preguntar(env, { pregunta: 'Me despidieron de una panadería en Guadalajara' })).json();
+    assert.equal(msg.tipo, 'aclaracion');
+    assert.match(msg.texto, /No pude confirmar una respuesta específica/);
+    assert.match(msg.texto, /Guía laboral \[1\]/);
+    assert.doesNotMatch(msg.texto, /Texto sin cita/);
+    assert.deepEqual(msg.fuentes.map(f => f.url), [sources[3].url, sources[5].url, sources[6].url]);
+  }
+  texto = 'ESTADO';
+  const faltaEstado = await (await preguntar(env, { pregunta: '¿Dónde lo puedo tramitar?' })).json();
+  assert.deepEqual(faltaEstado.fuentes, []);
+  assert.match(faltaEstado.texto, /qué estado/);
 });

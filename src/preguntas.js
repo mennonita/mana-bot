@@ -201,6 +201,30 @@ function orientarWeb(part) {
   return { tipo: 'orientacion', texto, fuentes };
 }
 
+function aclararConFuentes(busquedas) {
+  const fuentes = [];
+  for (const call of busquedas) {
+    if (call.action?.type !== 'search' || !Array.isArray(call.action.sources)) continue;
+    for (const source of call.action.sources) {
+      if (source?.type !== 'url') continue;
+      const url = officialUrl(source.url);
+      if (!url || fuentes.some(f => f.url === url)) continue;
+      const { pathname, searchParams } = new URL(url);
+      if (/^\/(?:index(?:\.\w+)?|inicio|home)?\/?$/i.test(pathname) ||
+          /\/(?:busca(?:r|dor)?|busqueda|search|resultados)(?:[/.]|$)/i.test(pathname) ||
+          ['q', 'query', 'search', 'busqueda', 'redirect', 'redirect_uri', 'url'].some(key => searchParams.has(key))) continue;
+      fuentes.push({ titulo: tituloFuente(source.title, url), url });
+      if (fuentes.length === 3) break;
+    }
+    if (fuentes.length === 3) break;
+  }
+  if (!fuentes.length) return aclaracion('FUENTE');
+  const refs = fuentes.map((f, i) => f.titulo + ' [' + (i + 1) + ']').join(' · ');
+  return { tipo: 'aclaracion', fuentes,
+    texto: 'No pude confirmar una respuesta específica. Puedes revisar ' +
+      (fuentes.length === 1 ? 'la página oficial que consulté.' : 'las páginas oficiales que consulté.') + '\n\n' + refs };
+}
+
 async function generar(env, input, fichas) {
   const response = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
@@ -210,7 +234,7 @@ async function generar(env, input, fichas) {
       model: env.OPENAI_MODEL, store: false, instructions: INSTRUCCIONES,
       input: JSON.stringify({ ...input, fichas: fichas.map(({ numero, oracion, jurisdiccion, fuente }) =>
         ({ numero, oracion, jurisdiccion, titulo: fuente.titulo })) }),
-      max_output_tokens: 1600, max_tool_calls: 1,
+      max_output_tokens: 1600, max_tool_calls: 1, include: ['web_search_call.action.sources'],
       tools: [{ type: 'web_search', filters: { allowed_domains: DOMINIOS },
         user_location: { type: 'approximate', country: 'MX' }, search_context_size: 'low' }],
       tool_choice: fichas.length ? 'auto' : 'required'
@@ -220,13 +244,17 @@ async function generar(env, input, fichas) {
   const data = await response.json();
   if (data.status !== 'completed' || !Array.isArray(data.output)) throw new Error('generacion');
   const part = data.output.findLast(item => item.type === 'message')?.content?.find(p => p.type === 'output_text');
-  if (typeof part?.text !== 'string') return aclaracion('FUENTE');
-  const texto = part.text.trim();
-  if (Object.hasOwn(ACLARACIONES, texto)) return aclaracion(texto);
+  const texto = typeof part?.text === 'string' ? part.text.trim() : '';
+  if (texto === 'ESTADO' || texto === 'TEMA') return aclaracion(texto);
   const local = orientarFichas(texto, fichas);
   if (local) return local;
-  if (!data.output.some(item => item.type === 'web_search_call' && item.status === 'completed')) return aclaracion('FUENTE');
-  return orientarWeb(part) || aclaracion('FUENTE');
+  const busquedas = data.output.filter(item => item.type === 'web_search_call' && item.status === 'completed');
+  if (!busquedas.length) return aclaracion('FUENTE');
+  if (texto && texto !== 'FUENTE') {
+    const respuesta = orientarWeb(part);
+    if (respuesta) return respuesta;
+  }
+  return aclararConFuentes(busquedas);
 }
 
 export async function preguntas(request, env) {
