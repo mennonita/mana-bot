@@ -126,6 +126,10 @@ async function recuperar(env, input) {
 
 function peligro(texto) {
   const t = normalizar(texto);
+  const riesgoActual = /\ben (?:peligro|riesgo) (?:ahora(?: mismo)?|ahorita|en este momento)\b/;
+  // Una negación explícita solo descarta esa mención; todavía puede haber otra amenaza.
+  const afirmaciones = t.replace(/\bno (?:estoy|estamos|esta|estan|est[aá]s|se encuentra|se encuentran) en (?:peligro|riesgo)\b/g, '');
+  if (riesgoActual.test(afirmaciones)) return true;
   return /\b(?:me esta(?:n)? (?:golpeando|pegando|atacando)|(?:esta|estan) (?:golpeando|atacando|abusando de) (?:a )?(?:mi |un[ao]? |el |la )?(?:hij[oa]|nin[oa]|menor)|(?:me |nos |lo |la )?(?:va|van) a matar(?:me|nos|lo|la)?|peligro inmediato|(?:me |nos )?amenaza(?:n)? (?:con (?:un |una )?(?:arma|cuchillo|pistola)|de muerte (?:ahora|ahorita)))\b/.test(t);
 }
 

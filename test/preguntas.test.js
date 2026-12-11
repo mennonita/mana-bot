@@ -249,6 +249,14 @@ test('Peligro actual de un menor ofrece 911 aun cuando el proveedor está caído
   assert.equal(msg.fuentes[0].url.startsWith('https://www.gob.mx/911/'), true);
 });
 
+test('Reconoce un aviso de peligro ahora mismo sin esperar al proveedor', async () => {
+  const aviso = await preguntar({}, { pregunta: 'Hay un niño en peligro ahora mismo. ¿Qué hago?' });
+  assert.equal(aviso.status, 200);
+  assert.match((await aviso.json()).texto, /llama al 911/);
+  const sinPeligro = await preguntar({}, { pregunta: 'No estoy en peligro ahora. ¿Qué hago con mi trámite?' });
+  assert.equal(sinPeligro.status, 503);
+});
+
 test('Los topes por red, minuto y día preceden al proveedor y las dos reservas son atómicas', async t => {
   const now = Date.UTC(2026, 11, 11, 18, 0, 14);
   t.mock.method(Date, 'now', () => now);
