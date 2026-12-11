@@ -1,4 +1,12 @@
-import { crearConversacion } from './conversacion.js';
+let controladorLocal;
+let cargaControlador;
+function cargarControlador() {
+  if (!cargaControlador) cargaControlador = import('./conversacion.js').then(({crearConversacion}) => {
+    controladorLocal = crearConversacion();
+    return controladorLocal;
+  }).catch(error => { cargaControlador = undefined; throw error; });
+  return cargaControlador;
+}
 
 const buttons = document.querySelectorAll('[data-case]');
 const panel = document.querySelector('#conversation');
@@ -10,7 +18,7 @@ const questionStatus = document.querySelector('#question-status');
 const chatThread = document.querySelector('#chat-thread');
 const conversationLabel = document.querySelector('#conversation-label');
 const continueQuestionLink = document.querySelector('#continue-question');
-const localConversation = crearConversacion();
+
 const intentosEnlace = {
   escrito: 'Quiero preparar un escrito de seguimiento para mi trámite.',
   aportar: 'Quiero compartir una maña.',
@@ -30,7 +38,65 @@ let lastLocationIntentUrl = '';
 document.querySelector('#about').addEventListener('click', () => document.querySelector('dialog').showModal());
 document.querySelector('#close-about').addEventListener('click', () => document.querySelector('dialog').close());
 
+const extra = document.querySelector('#extra');
+const explain = document.querySelector('#explain');
+const result = document.querySelector('#result');
+const sourcePanel = document.querySelector('#response-sources');
+const sourceList = document.querySelector('#sources-list');
+const officialSources = {
+  detencion: {
+    'cnpp-113': { url: 'https://www.diputados.gob.mx/LeyesBiblio/pdf/CNPP.pdf#page=32', jurisdiccion: 'MX' },
+    'defensoria-jal': { url: 'https://misprogramas.jalisco.gob.mx/programas/panel/programa/229', jurisdiccion: 'JAL' }
+  },
+  cobro: {
+    'fiscalia-jal': { url: 'https://fiscaliaanticorrupcion.jalisco.gob.mx/denuncia', jurisdiccion: 'JAL' },
+    'cedhj-queja': { url: 'https://cedhj.org.mx/formulario_queja', jurisdiccion: 'JAL' }
+  },
+  violencia: {
+    'cjm-servicios': { url: 'https://redcjm.jalisco.gob.mx/paginared_servicios', jurisdiccion: 'JAL' },
+    'cjm-sedes': { url: 'https://redcjm.jalisco.gob.mx/paginared_sedes', jurisdiccion: 'JAL' }
+  }
+};
+let pending;
+function clearOutput() {
+  result.textContent = '';
+  sourceList.replaceChildren();
+  sourcePanel.hidden = true;
+}
+
+function renderSources(sources, caseId) {
+  const allowed = officialSources[caseId] || {};
+  if (!Array.isArray(sources) || sources.length !== 2 || new Set(sources.map(source => source?.id)).size !== 2) return false;
+  const nodes = [];
+  for (const source of sources) {
+    const expected = allowed[source?.id];
+    const canonicalUrl = expected?.url;
+    let url;
+    try {
+      url = new URL(source.url);
+    } catch {
+      return false;
+    }
+    if (typeof source?.titulo !== 'string' || !source.titulo.trim() || !canonicalUrl || url.protocol !== 'https:' || url.href !== canonicalUrl || url.username || url.password || source.jurisdiccion !== expected.jurisdiccion) return false;
+    const item = document.createElement('li');
+    const link = document.createElement('a');
+    link.href = url.href;
+    link.rel = 'noreferrer';
+    link.textContent = source.titulo;
+    const jurisdiction = document.createElement('span');
+    jurisdiction.className = 'source-jurisdiction';
+    jurisdiction.textContent = expected.jurisdiccion === 'MX' ? 'México' : 'Jalisco';
+    item.append(link, jurisdiction);
+    nodes.push(item);
+  }
+  sourceList.replaceChildren(...nodes);
+  sourcePanel.hidden = false;
+  return true;
+}
+
+
 function showQuestionChat() {
+  extra.hidden = true;
   panel.classList.add('chat-mode');
   panel.setAttribute('aria-label', 'Conversación');
   conversationLabel.textContent = 'Conversación';
@@ -40,6 +106,11 @@ function showQuestionChat() {
 }
 
 function showExampleMode() {
+  extra.hidden = !['https:', 'http:'].includes(location.protocol);
+  pending?.abort();
+  pending = undefined;
+  explain.disabled = false;
+  clearOutput();
   panel.classList.remove('chat-mode');
   panel.setAttribute('aria-label', 'Conversación de ejemplo');
   conversationLabel.textContent = 'Ejemplo preparado';
@@ -274,7 +345,7 @@ function renderLocalOptions(target, options) {
     button.textContent = option;
     button.addEventListener('click', () => {
       if (option === cambiarAOrientacion) {
-        localConversation.desactivar();
+        controladorLocal?.desactivar();
         sendTurn(option, { localOnly: true, textoRespuesta: 'Listo. Escribe tu pregunta jurídica y la revisaré con fuentes oficiales. Los mensajes del borrador o aporte no forman parte de esa consulta.' });
       } else {
         sendTurn(option);
@@ -427,7 +498,7 @@ async function sendTurn(question, options = {}) {
   routingTurn = true;
   setQuestionBusy(true);
   try {
-    const respuestaLocal = await localConversation.responder(clean, successfulTurns.slice(-2));
+    const respuestaLocal = await (await cargarControlador()).responder(clean, successfulTurns.slice(-2));
     if (epoch !== conversationEpoch) return;
     if (respuestaLocal) {
       renderLocalResponse(respuestaLocal, references);
@@ -475,7 +546,7 @@ clearChatButton.addEventListener('click', () => {
   activeQuestionTimer = undefined;
   successfulTurns = [];
   draftRevision += 1;
-  localConversation.reiniciar();
+  controladorLocal?.reiniciar();
   chatThread.replaceChildren();
   chatThread.hidden = true;
   continueQuestionLink.hidden = true;
@@ -521,6 +592,47 @@ function startLocationIntent() {
   lastLocationIntentUrl = location.href;
   openIntent(intent);
 }
+
+explain.addEventListener('click', async () => {
+  const controller = new AbortController();
+  pending = controller;
+  const timer = setTimeout(() => controller.abort(), 14000);
+  explain.disabled = true;
+  clearOutput();
+  result.textContent = 'Buscando en las fuentes oficiales…';
+  try {
+    const caseId = activeCase;
+    const request = () => fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ caseId }),
+      signal: controller.signal
+    });
+    let response = await request();
+    while (response.status === 202 && !controller.signal.aborted) {
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      response = await request();
+    }
+    const answer = await response.json();
+    const usarFichas = response.status === 503 && answer.modo === 'fichas';
+    if ((!response.ok && !usarFichas) || response.status === 202) throw new Error();
+    if (pending === controller && answer.text && renderSources(answer.sources, caseId)) {
+      result.textContent = usarFichas ? 'Las fichas oficiales indican lo siguiente.\n\n' + answer.text : answer.text;
+    } else if (pending === controller) {
+      clearOutput();
+      result.textContent = 'No pude verificar las dos fuentes oficiales. Revisa el ejemplo preparado y sus fuentes.';
+    }
+  } catch {
+    if (pending === controller) {
+      clearOutput();
+      result.textContent = 'La explicación con IA o sus fuentes no están disponibles. Revisa el ejemplo preparado y sus fuentes.';
+    }
+  } finally {
+    clearTimeout(timer);
+    if (pending === controller) explain.disabled = false;
+  }
+});
+
 
 showExampleMode();
 window.addEventListener('hashchange', startLocationIntent);

@@ -6,7 +6,7 @@
   <meta name="referrer" content="no-referrer">
   <title>Maña Bot · Orientación jurídica gratuita</title>
   <link rel="stylesheet" href="./estilos.css">
-  <script type="module" src="./chat.js"></script>
+  <script defer src="./chat.js"></script>
 </head>
 <body>
   <header>
@@ -70,6 +70,14 @@
         </details>
         <div class="sources"><a href="https://redcjm.jalisco.gob.mx/">Servicios de la Red CJM ↗</a><a href="https://redcjm.jalisco.gob.mx/paginared_sedes">Sedes y teléfonos ↗</a></div>
       </article>
+      <div id="extra" hidden>
+        <button id="explain" type="button">Explicar con IA</button>
+        <p id="result" role="status"></p>
+        <section id="response-sources" aria-label="Fuentes oficiales consultadas" hidden>
+          <h3>Fuentes oficiales consultadas</h3>
+          <ul id="sources-list"></ul>
+        </section>
+      </div>
     </section>
     <section id="examples" class="examples" aria-labelledby="examples-heading">
       <h2 id="examples-heading">O prueba un caso ficticio</h2>

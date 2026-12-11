@@ -288,3 +288,8 @@ dialog h2 { font: 500 2.1rem/1.1 Georgia, serif; }
 #folio { overflow-wrap: anywhere; }
 #confirmacion a { display: block; margin-top: 12px; }
 @media (max-width: 760px) { .hoja { margin-top: 24px; } }
+
+#explain { margin-top: 24px; padding: 11px 20px; border-radius: 28px; background: var(--ink); color: white; }
+#explain:disabled { opacity: .65; }
+#result { white-space: pre-line; }
+#result:not(:empty) { margin-top: 15px; }
