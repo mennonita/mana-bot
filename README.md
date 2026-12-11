@@ -6,7 +6,7 @@
 
 ## Prueba la demo del hackatón
 
-Abre la [demo pública de Maña Bot](https://mana-bot.fabricio-836.workers.dev/). En **Escribe tu pregunta** plantea un ejemplo ficticio con tus palabras y pulsa **Enviar pregunta**. Puedes preguntar por otra materia o continuar el mismo asunto. Abre las fuentes de la respuesta para consultar el documento original. Para probar únicamente los ejemplos sin conexión, sigue estos pasos.
+Abre la [demo pública de Maña Bot](https://mana-bot-mx.pages.dev/). En **Escribe tu pregunta** plantea un ejemplo ficticio con tus palabras y pulsa **Enviar pregunta**. Puedes preguntar por otra materia o continuar el mismo asunto. Abre las fuentes de la respuesta para consultar el documento original. Para probar únicamente los ejemplos sin conexión, sigue estos pasos.
 
 1. Descarga el ZIP desde **Code → Download ZIP** y descomprímelo.
 2. Abre **public/index.html** en un navegador. Los ejemplos funcionan sin instalar programas, abrir una cuenta o configurar una clave de IA.
@@ -26,19 +26,15 @@ La página incluye un acceso directo a la [Procuraduría de Protección de Niña
 
 ## Participa con una maña
 
-El [formulario del hackatón](https://mana-bot.fabricio-836.workers.dev/aportar/) recibe propuestas de toda la República. Elige estado, materia, barrera y alternativa legal entre opciones de catálogo. Guarda el folio que aparece al enviar para poder retirar tu aportación. El aviso se puede consultar antes del envío. En el escenario puedes proyectar el [QR del formulario](docs/qr-aportes.png).
-
-El formulario no admite nombres, testimonios, documentos ni escritos libres. Cada aportación queda pendiente de revisión en una base privada y no se envía a OpenAI. Para la siguiente etapa proponemos que profesionales de la materia contrasten las alternativas con fuentes oficiales antes de ampliar las fichas.
+Abre el [chat de aportaciones](https://mana-bot-mx.pages.dev/#aportar) y cuenta una barrera y una vía legal para atenderla, sin nombres ni datos de expedientes. El bot identifica las categorías, aclara lo necesario y muestra qué se guardará. Al confirmar, envía únicamente estado, materia, barrera, alternativa y un folio a la cola privada de revisión. Con el folio puedes pedir el retiro en el mismo chat. En el escenario puedes proyectar el [QR de aportaciones](docs/qr-aportes.png).
 
 ## Consulta una ley y abre la página citada
 
 Prueba «¿Qué dice el artículo 87 de la Ley Federal del Trabajo sobre el aguinaldo?». Abre la referencia para consultar la página del PDF oficial. La búsqueda legislativa usa una base independiente llamada `LEYES`. La edición del 11 de diciembre contiene 766 documentos federales y de Jalisco con 48,922 páginas con texto extraído. El índice conserva también material histórico, alterno y escaneado para revisar su procedencia. Al filtrar por estado del catálogo, tipo de documento y calidad del texto, quedan 759 documentos con 46,579 páginas consultables. Los directorios y las rutas de ayuda se mantienen en sus fichas específicas.
 
-En [Preparar mi escrito](https://mana-bot.fabricio-836.workers.dev/escrito/crear/) puedes redactar una solicitud para conocer el estado de un trámite. Escribe la oficina, el folio, la fecha y tu petición. Revisa el borrador y descarga el Word editable o el PDF con texto seleccionable. El formulario genera ambos archivos en el navegador con la misma versión del texto. El contenido del escrito se mantiene en memoria en esa pestaña. Ningún paso presenta la solicitud ante una autoridad.
+Pídele al bot «Hazme un escrito para saber cómo va mi trámite» en el [chat de Maña Bot](https://mana-bot-mx.pages.dev/#escrito). Puede partir de lo que ya contaste, incorporar correcciones y mostrar el texto con botones para descargarlo en Word editable o PDF. Puedes usar datos ficticios. El borrador se prepara en esa pestaña y se presenta ante la oficina correspondiente por separado.
 
-El generador integra [docx](https://github.com/dolanmiu/docx) y [pdfmake](https://github.com/bpampuch/pdfmake). La paginación puede variar entre los dos formatos. La presentación ante una oficina real requiere comprobar destinatario, anexos y vía de entrega.
-
-La [muestra de escrito](public/escrito/index.html) permite comparar una solicitud ficticia de seguimiento en Word editable y PDF. La oficina y el folio son de ejemplo.
+Los dos formatos usan el mismo texto. Maña Bot integra [docx](https://github.com/dolanmiu/docx) y [pdfmake](https://github.com/bpampuch/pdfmake). Los saltos de página pueden variar.
 
 ## Desarrollo local
 
@@ -46,7 +42,7 @@ La interfaz usa HTML, CSS y JavaScript. El chat libre envía la pregunta y hasta
 
  Al pulsar **Explicar con IA**, el Worker busca en Cloudflare D1 los fragmentos oficiales del caso seleccionado. La búsqueda usa texto completo (FTS5), la jurisdicción y una revisión concreta del catálogo. OpenAI recibe los fragmentos recuperados y redacta una explicación breve. El servidor proporciona los enlaces oficiales para que la persona pueda abrirlos. Los canales de ayuda y el ejemplo preparado se pueden consultar aunque falle la búsqueda o la generación.
 
-El catálogo activo contiene 19 fichas documentales de fuentes oficiales mexicanas en [fuentes-ampliadas.sql](fuentes-ampliadas.sql). Cubre detención y búsqueda de personas, corrupción, violencia contra las mujeres y protección de niñas, niños y adolescentes. Los derechos de la persona imputada se apoyan en una fuente nacional. Las instituciones y servicios del piloto corresponden a Jalisco. Para ampliar la cobertura, agrega las fuentes de la entidad y comprueba qué afirmaciones sustenta cada una antes de publicarlas. El formulario alimenta una cola de revisión separada.
+El catálogo activo contiene 19 fichas documentales de fuentes oficiales mexicanas en [fuentes-ampliadas.sql](fuentes-ampliadas.sql). Cubre detención y búsqueda de personas, corrupción, violencia contra las mujeres y protección de niñas, niños y adolescentes. Los derechos de la persona imputada se apoyan en una fuente nacional. Las instituciones y servicios del piloto corresponden a Jalisco. Para ampliar la cobertura, agrega las fuentes de la entidad y comprueba qué afirmaciones sustenta cada una antes de publicarlas. Las aportaciones del chat alimentan una cola de revisión separada.
 
 Para ejecutar el Worker usa Node.js 22.13 o posterior y npm desde la raíz del repositorio.
 
@@ -60,6 +56,8 @@ npx wrangler d1 execute mana-bot-aportes --local --file=fuentes.sql
 npx wrangler d1 execute mana-bot-aportes --local --file=fuentes-ampliadas.sql
 npm run dev
 ```
+
+La dirección pública `mana-bot-mx.pages.dev` reenvía solicitudes al mismo Worker mediante el vínculo de servicio `ORIENTACION`. La entrada original en `workers.dev` también sirve la demo.
 
 Abre la URL local que muestra Wrangler. Las pruebas usan respuestas simuladas y la verificación de compilación ejecuta una publicación en seco. Para activar **Explicar con IA**, configura `OPENAI_API_KEY` como secreto de producción del Worker en Cloudflare. El navegador nunca necesita la clave. Para desarrollo local puedes omitirla. Verifica el acceso al modelo indicado en `wrangler.jsonc`. Las llamadas reales consumen la cuota del proyecto. [API Responses](https://developers.openai.com/api/reference/resources/responses/methods/create) · [Secretos del Worker](https://developers.cloudflare.com/workers/configuration/secrets/)
 
