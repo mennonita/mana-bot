@@ -52,6 +52,7 @@ Para ejecutar el Worker usa Node.js 22.13 o posterior y npm desde la raíz del r
 
 ```sh
 npm ci
+npm run compilar:escrito
 npm test
 npm run check
 npx wrangler d1 execute mana-bot-aportes --local --file=datos.sql
