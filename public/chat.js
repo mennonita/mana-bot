@@ -1,13 +1,28 @@
+let onboarding;
+let accionesTramite;
+const cuentaLista = import('./cuenta/onboarding.js').then(async ({crearOnboardingCuenta}) => {
+  onboarding = crearOnboardingCuenta({onCierreExterno: () => limpiarConversacion()});
+  await onboarding.inicializar();
+}).catch(() => { /* La orientación y el escrito siguen disponibles para visitantes. */ });
+const tramitesListos = import('./cuenta/tramite.js').then(({crearAccionesTramite}) => {
+  accionesTramite = crearAccionesTramite({
+    perfil: () => onboarding?.perfil,
+    recuperar: async tramite => (await cargarControlador()).retomarTramite(tramite)
+  });
+}).catch(() => { /* Los borradores pueden prepararse sin guardarlos. */ });
+
 let controladorLocal;
 let cargaControlador;
 function cargarControlador() {
   if (!cargaControlador) cargaControlador = import('./conversacion.js').then(({crearConversacion}) => {
-    controladorLocal = crearConversacion();
+    controladorLocal = crearConversacion({obtenerNombre: () => onboarding?.nombre || ''});
     return controladorLocal;
   }).catch(error => { cargaControlador = undefined; throw error; });
   return cargaControlador;
 }
 
+const accountOpen = document.querySelector('#account-open');
+const accountKeyFile = document.querySelector('#account-key-file');
 const buttons = document.querySelectorAll('[data-case]');
 const panel = document.querySelector('#conversation');
 const questionComposer = document.querySelector('#question-composer');
@@ -21,6 +36,7 @@ const conversationLabel = document.querySelector('#conversation-label');
 const continueQuestionLink = document.querySelector('#continue-question');
 
 const intentosEnlace = {
+  cuenta: 'Mi cuenta',
   escrito: 'Quiero preparar un escrito de seguimiento para mi trámite.',
   aportar: 'Quiero compartir una maña.',
   retirar: 'Quiero retirar una aportación.'
@@ -34,6 +50,8 @@ let activeQuestionTimer;
 let routingTurn = false;
 let conversationEpoch = 0;
 let draftRevision = 0;
+let accountRevision = 0;
+let caseActionRevision = 0;
 let lastLocationIntentUrl = '';
 
 document.querySelector('#about').addEventListener('click', () => document.querySelector('dialog').showModal());
@@ -133,7 +151,10 @@ continueQuestionLink.addEventListener('click', () => {
 function setQuestionBusy(busy) {
   questionComposer.setAttribute('aria-busy', String(busy));
   sendQuestionButton.disabled = busy;
-  for (const button of chatThread.querySelectorAll('.retry-turn, .chat-option')) button.disabled = busy;
+  accountOpen.disabled = busy;
+  for (const button of chatThread.querySelectorAll('.retry-turn, .chat-option')) {
+    button.disabled = busy || button.dataset.expired === 'true';
+  }
 }
 
 function createQuestionTurn(question) {
@@ -333,18 +354,56 @@ function renderDraftPreview(target, rawBlocks, turn) {
   turn.classList.add('has-draft-preview');
 }
 
-function renderLocalOptions(target, options) {
+function expirarControles(selector) {
+  for (const boton of chatThread.querySelectorAll(selector)) {
+    boton.dataset.expired = 'true';
+    boton.disabled = true;
+  }
+}
+
+function renderAccountActions(target, actions) {
+  if (!Array.isArray(actions) || !actions.length) return;
+  const revision = accountRevision;
+  const container = document.createElement('div');
+  container.className = 'chat-options';
+  for (const {id,texto} of actions) {
+    if (typeof id !== 'string' || typeof texto !== 'string' || !texto.trim()) continue;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'chat-option';
+    button.dataset.accountAction = id;
+    button.textContent = texto;
+    button.addEventListener('click', () => {
+      if (revision !== accountRevision || button.disabled) return;
+      if (id === 'pick-key-file') {
+        accountKeyFile.value = '';
+        accountKeyFile.click();
+        return;
+      }
+      sendTurn(texto,{accountAction:id});
+    });
+    container.append(button);
+  }
+  if (container.childElementCount) target.append(container);
+}
+
+function renderLocalOptions(target, options, contexto = null) {
   if (!Array.isArray(options) || !options.length) return;
   const container = document.createElement('div');
   container.className = 'chat-options';
   container.setAttribute('aria-label', 'Opciones de respuesta');
-  for (const option of options.slice(0, 5)) {
+  for (const option of options.slice(0, 8)) {
     if (typeof option !== 'string' || !option.trim()) continue;
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'chat-option';
     button.textContent = option;
+    const revision = caseActionRevision;
+    const versionBorrador = draftRevision;
+    if (contexto) button.dataset.tramiteAction = contexto;
     button.addEventListener('click', () => {
+      if (button.disabled || (contexto === 'borrador' && versionBorrador !== draftRevision) ||
+          (contexto === 'accion' && revision !== caseActionRevision)) return;
       if (option === cambiarAOrientacion) {
         controladorLocal?.desactivar();
         sendTurn(option, { localOnly: true, textoRespuesta: 'Listo. Escribe tu pregunta jurídica y la revisaré con fuentes oficiales. Los mensajes del borrador o aporte no forman parte de esa consulta.' });
@@ -367,8 +426,17 @@ function renderLocalResponse(response, references) {
   appendPlainText(references.answerText, response.texto.trim());
   const blocks = normalizeDraftBlocks(response.bloques);
   questionInput.placeholder = blocks ? 'Dime qué dato quieres agregar o corregir en tu escrito.' : indicacionGeneral;
-  if (blocks) renderDraftPreview(references.answerText, blocks, references.turn);
-  renderLocalOptions(references.answerText, response.opciones);
+  if (blocks) {
+    renovarAccionesTramite();
+    renderDraftPreview(references.answerText, blocks, references.turn);
+    accionesTramite?.verBorrador(response.datosTramite);
+  }
+  renderLocalOptions(references.answerText, response.opciones, response.flujo === 'tramite' ? 'accion' : null);
+  if (blocks) renderLocalOptions(references.answerText, accionesTramite?.opciones(), 'borrador');
+  renderAccountActions(references.answerText, response.acciones);
+  if (response.acciones?.some(a => a.id === 'logout')) {
+    renderLocalOptions(references.answerText, accionesTramite?.menu(), 'accion');
+  }
   questionStatus.textContent = 'Respuesta lista en esta pantalla.';
   if (questionInput.value.trim() === references.turn.querySelector('.chat-question p')?.textContent) {
     questionInput.value = '';
@@ -480,33 +548,118 @@ async function requestQuestion(question, references) {
   }
 }
 
+function renovarAccionesCuenta() {
+  accountRevision += 1;
+  expirarControles('[data-account-action]');
+}
+function renovarAccionesTramite(incluirBorrador = true) {
+  caseActionRevision += 1;
+  expirarControles(incluirBorrador ? '[data-tramite-action]' : '[data-tramite-action="accion"]');
+}
+
+const marcadorLlave = /MANA1-/iu;
+const menuCuenta = /^(?:mi cuenta|abrir mi cuenta)[.!]?$/iu;
+const crearCuenta = /^(?:(?:quiero )?crear (?:una |mi )?cuenta)[.!]?$/iu;
+const cuentaNoDisponible = {
+  flujo:'cuenta', texto:'Mi cuenta no está disponible en este momento. Puedes seguir como visitante.'
+};
+
 async function sendTurn(question, options = {}) {
   const clean = question.trim();
-  if (!clean || routingTurn || activeQuestionController) return;
-  const references = createQuestionTurn(clean);
-  showQuestionChat();
-  scrollQuestionTurnIntoView(references.turn);
-
-  if (options.localOnly) {
-    questionInput.placeholder = indicacionGeneral;
-    references.answerText.replaceChildren();
-    references.answerText.classList.remove('is-pending');
-    references.responseKind.textContent = 'Orientación jurídica';
-    appendPlainText(references.answerText, options.textoRespuesta);
-    questionStatus.textContent = 'Puedes escribir tu pregunta jurídica.';
+  if (!clean) return;
+  const conLlave = marcadorLlave.test(clean);
+  if (conLlave) questionInput.value = '';
+  if (routingTurn || activeQuestionController) {
+    if (conLlave) questionStatus.textContent = 'Se retiró la llave del campo. Espera a que termine la respuesta para abrir Mi cuenta.';
     return;
   }
-
-  const epoch = conversationEpoch;
+  let epoch = conversationEpoch;
+  let references;
+  function mostrar(etiqueta) {
+    references = createQuestionTurn(etiqueta);
+    showQuestionChat();
+    scrollQuestionTurnIntoView(references.turn);
+    return references;
+  }
   routingTurn = true;
   setQuestionBusy(true);
   try {
-    const respuestaLocal = await (await cargarControlador()).responder(clean);
+    await Promise.all([cuentaLista,tramitesListos]);
     if (epoch !== conversationEpoch) return;
-    if (respuestaLocal) {
-      renderLocalResponse(respuestaLocal, references);
+    const enCuenta = Boolean(onboarding?.enCurso);
+    const abreMenu = menuCuenta.test(clean), creaCuenta = crearCuenta.test(clean);
+    let respuestaLocal;
+    if (conLlave) {
+      respuestaLocal = await onboarding?.llavePegada(clean) || cuentaNoDisponible;
+    } else if (options.archivo !== undefined) {
+      respuestaLocal = await onboarding?.abrirArchivo(options.archivo) || cuentaNoDisponible;
+    } else if (options.accountAction) {
+      respuestaLocal = await onboarding?.accion(options.accountAction) || cuentaNoDisponible;
+    } else if (abreMenu || creaCuenta) {
+      respuestaLocal = await onboarding?.iniciar() || cuentaNoDisponible;
+      if (creaCuenta && onboarding && !onboarding.activa) respuestaLocal = await onboarding.accion('create');
+    } else if (options.localOnly) {
+      onboarding?.cancelar();
+      accionesTramite?.limpiar();
+      renovarAccionesTramite();
+      respuestaLocal = {texto:options.textoRespuesta};
+    } else {
+      respuestaLocal = await accionesTramite?.responder(clean);
+      if (respuestaLocal) {
+        onboarding?.cancelar();
+        renovarAccionesTramite(false);
+      } else if (enCuenta && !options.intencion) {
+        respuestaLocal = await onboarding.responder(clean);
+      }
+    }
+
+    if (epoch !== conversationEpoch) return;
+    if (respuestaLocal?.efecto === 'seleccionar-archivo') {
+      accountKeyFile.value = '';
+      accountKeyFile.click();
       return;
     }
+    if (respuestaLocal?.limpiarConversacion) {
+      limpiarConversacion(false);
+      epoch = conversationEpoch;
+    }
+    renovarAccionesCuenta();
+    if (respuestaLocal) {
+      // La llave, el alias y los demás detalles escritos durante la configuración nunca se reproducen.
+      const etiqueta = conLlave ? 'Llave de acceso' : options.archivo !== undefined ? 'Archivo de acceso'
+        : respuestaLocal.ocultarPregunta || (enCuenta && !options.accountAction && !abreMenu && !creaCuenta) ? 'Mi cuenta' : clean;
+      if (questionInput.value.trim() === clean) questionInput.value = '';
+      renderLocalResponse(respuestaLocal, mostrar(etiqueta));
+      return;
+    }
+    if (options.intencion) onboarding?.cancelar();
+    const local = await (await cargarControlador()).responder(clean);
+    if (epoch !== conversationEpoch) return;
+    if (local) {
+      if (!normalizeDraftBlocks(local.bloques)) {
+        accionesTramite?.limpiar();
+        renovarAccionesTramite();
+      }
+      renderLocalResponse(local, mostrar(clean));
+      if (local.nombreEscrito && local.bloques) {
+        // Un fallo de la cuenta opcional no debe ocultar el borrador que ya se puede descargar.
+        let oferta;
+        try { oferta = await onboarding?.ofrecerNombreEscrito(local.nombreEscrito); } catch { /* Seguir editando. */ }
+        if (oferta && epoch === conversationEpoch) {
+          appendPlainText(references.answerText,oferta.texto);
+          renderAccountActions(references.answerText,oferta.acciones);
+        }
+      }
+      return;
+    }
+    if (enCuenta && !options.intencion) {
+      if (questionInput.value.trim() === clean) questionInput.value = '';
+      renderLocalResponse({flujo:'cuenta',texto:'Puedes seguir con tu escrito o enviar una consulta jurídica sin datos personales.'}, mostrar('Mi cuenta'));
+      return;
+    }
+    renovarAccionesTramite();
+    accionesTramite?.limpiar();
+    mostrar(clean);
     questionInput.placeholder = indicacionGeneral;
     if (clean.length > 650) {
       showLocalError(references, 'La orientación jurídica admite mensajes de hasta 650 caracteres. Recorta el texto y vuelve a enviarlo.');
@@ -515,7 +668,10 @@ async function sendTurn(question, options = {}) {
     }
     await requestQuestion(clean, references);
   } catch {
-    if (epoch === conversationEpoch) showLocalError(references, 'No se pudo procesar el mensaje. Puedes intentarlo de nuevo.');
+    if (epoch === conversationEpoch) {
+      if (!references) mostrar('Mensaje');
+      showLocalError(references, 'No se pudo procesar el mensaje. Puedes intentarlo de nuevo.');
+    }
   } finally {
     if (epoch === conversationEpoch) {
       routingTurn = false;
@@ -523,6 +679,25 @@ async function sendTurn(question, options = {}) {
     }
   }
 }
+
+accountOpen.addEventListener('click', () => sendTurn('Mi cuenta'));
+accountKeyFile.addEventListener('change', async () => {
+  const archivo = accountKeyFile.files?.[0];
+  accountKeyFile.value = '';
+  if (!archivo) return;
+  const epoch = conversationEpoch, revision = accountRevision;
+  let contenido = '';
+  try { if (archivo.size <= 1024) contenido = await archivo.text(); } catch { /* Mostrar el aviso de archivo inválido. */ }
+  if (epoch === conversationEpoch && revision === accountRevision) sendTurn('Archivo de acceso',{archivo:contenido});
+});
+
+questionInput.addEventListener('paste', event => {
+  const texto = event.clipboardData?.getData('text/plain') || '';
+  if (marcadorLlave.test(texto)) {
+    event.preventDefault();
+    sendTurn(texto);
+  }
+});
 
 function submitComposer() {
   const question = questionInput.value.trim();
@@ -541,7 +716,12 @@ questionInput.addEventListener('keydown', event => {
   submitComposer();
 });
 
-clearChatButton.addEventListener('click', () => {
+function limpiarConversacion(cancelarCuenta = true) {
+  if (cancelarCuenta) onboarding?.cancelar();
+  accionesTramite?.limpiar();
+  accountKeyFile.value = '';
+  accountRevision += 1;
+  caseActionRevision += 1;
   conversationEpoch += 1;
   routingTurn = false;
   if (activeQuestionTimer) clearTimeout(activeQuestionTimer);
@@ -560,7 +740,8 @@ clearChatButton.addEventListener('click', () => {
   showExampleMode();
   questionStatus.textContent = 'Conversación borrada de esta pantalla.';
   questionInput.focus({ preventScroll: true });
-});
+}
+clearChatButton.addEventListener('click', () => limpiarConversacion());
 
 for (const button of buttons) {
   button.addEventListener('click', () => {
@@ -579,7 +760,7 @@ function openIntent(intent, updateLocation = false) {
     if (location.hash !== hash) history.pushState(null, '', hash);
   }
   questionInput.focus({ preventScroll: true });
-  sendTurn(intentosEnlace[intent]);
+  sendTurn(intentosEnlace[intent], {intencion:true});
 }
 
 document.addEventListener('click', event => {
