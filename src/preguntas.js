@@ -1,3 +1,4 @@
+import { reservarCuotaChat } from './cuota-chat.js';
 import { recuperarPaginas } from './legislacion.js';
 import { ESTILO_HUMANIZER, formatearRespuesta } from './estilo.js';
 import { opciones } from '../public/aportar/catalogo.js';
@@ -376,10 +377,14 @@ export async function preguntas(request, env) {
     const limit = await env.CHAT_LIMIT.limit({ key: ip });
     if (!limit.success) return reply({ error: 'Has hecho varias preguntas seguidas. Vuelve a intentarlo en un minuto.' }, 429, { 'Retry-After': '60' });
     let retry, soloLectura = false;
-    try { retry = await reservar(env.DB, Date.now()); }
-    catch (error) {
-      if (!/daily row write limit/i.test(String(error) + ' ' + String(error?.cause))) throw error;
-      soloLectura = true;
+    if (env.CUOTA_CHAT) {
+      retry = await reservarCuotaChat(env.CUOTA_CHAT);
+    } else {
+      try { retry = await reservar(env.DB, Date.now()); }
+      catch (error) {
+        if (!/daily row write limit/i.test(String(error) + ' ' + String(error?.cause))) throw error;
+        soloLectura = true;
+      }
     }
     if (retry) return reply({ error: retry > 60 ? 'Se alcanzó el límite diario del chat. Inténtalo cuando se renueve la cuota.' :
       'Hay muchas consultas en este momento. Inténtalo en un minuto.' }, 429, { 'Retry-After': String(retry) });

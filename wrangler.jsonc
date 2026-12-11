@@ -56,6 +56,10 @@
       {
         "name": "CUENTAS",
         "class_name": "CuentaPerfil"
+      },
+      {
+        "name": "CUOTA_CHAT",
+        "class_name": "CuotaChat"
       }
     ]
   },
@@ -64,6 +68,12 @@
       "tag": "cuentas-v1",
       "new_sqlite_classes": [
         "CuentaPerfil"
+      ]
+    },
+    {
+      "tag": "cuota-chat-v1",
+      "new_sqlite_classes": [
+        "CuotaChat"
       ]
     }
   ]

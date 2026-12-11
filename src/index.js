@@ -1,5 +1,6 @@
 // Adapted from cloudflare/templates/llm-chat-app-template (MIT, see LICENSE).
 import { cuenta } from './cuenta.js';
+export { CuotaChat } from './cuota-chat.js';
 export { CuentaPerfil } from './cuenta.js';
 import { aportes, procesarRetirosPendientes } from './aportes.js';
 import { preguntas, CORPUS_REVISION } from './preguntas.js';
