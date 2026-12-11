@@ -21,6 +21,23 @@ function validarNombre(valor) {
     throw new Error('Escribe un nombre de hasta 100 caracteres en una sola línea.');
   return valor.trim();
 }
+const limitesTramite = {oficina:160,folio:100,fecha:64};
+function validarTramite(valor) {
+  if (valor === null) return null;
+  if (!valor || typeof valor !== 'object' ||
+      ![Object.prototype,null].includes(Object.getPrototypeOf(valor)) ||
+      Reflect.ownKeys(valor).some(campo => !Object.hasOwn(limitesTramite,campo)))
+    throw new Error('El trámite solo admite oficina, folio y fecha.');
+  const limpio = {};
+  for (const [campo,limite] of Object.entries(limitesTramite)) {
+    if (!Object.hasOwn(valor,campo)) continue;
+    const texto = valor[campo];
+    if (typeof texto !== 'string' || [...texto].length > limite || /[\p{Cc}\p{Cs}\u2028\u2029]/u.test(texto))
+      throw new Error('Revisa el dato de ' + campo + ': usa una línea de hasta ' + limite + ' caracteres.');
+    if (texto.trim()) limpio[campo] = texto.trim();
+  }
+  return Object.keys(limpio).length ? limpio : null;
+}
 async function derivar(llave) {
   const m = typeof llave === 'string' && llave.trim().match(CODIGO);
   if (!m) throw new Error('Revisa la llave de recuperación.');
@@ -39,9 +56,9 @@ async function derivar(llave) {
 const algoritmo = (iv, version) => ({
   name:'AES-GCM', iv, tagLength:128, additionalData:utf8.encode('mana-bot/cuenta/perfil/v1/' + version)
 });
-async function cifrar(nombre, clave, version) {
+async function cifrar(nombre, tramite, clave, version) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const bytes = utf8.encode(JSON.stringify({nombre}));
+  const bytes = utf8.encode(JSON.stringify(tramite ? {nombre,tramite} : {nombre}));
   const contenido = await crypto.subtle.encrypt(algoritmo(iv,version),clave,bytes);
   return {iv:base64(iv),contenido:base64(new Uint8Array(contenido))};
 }
@@ -49,12 +66,13 @@ async function descifrar(cuenta, respuesta) {
   try {
     const {version,paquete} = respuesta;
     if (!Number.isSafeInteger(version) || version < 1) throw Error();
-    const iv = bytesDe(paquete.iv,16), datos = bytesDe(paquete.contenido,2048);
+    const iv = bytesDe(paquete.iv,16), datos = bytesDe(paquete.contenido,4096);
     if (iv.length !== 12 || datos.length < 16) throw Error();
     const claro = await crypto.subtle.decrypt(algoritmo(iv,version),cuenta.clave,datos);
     const perfil = JSON.parse(decodificar.decode(claro));
-    if (!perfil || Object.keys(perfil).length !== 1) throw Error();
-    return {version,nombre:validarNombre(perfil.nombre)};
+    if (!perfil || !Object.hasOwn(perfil,'nombre') ||
+        Object.keys(perfil).some(campo => campo !== 'nombre' && campo !== 'tramite')) throw Error();
+    return {version,nombre:validarNombre(perfil.nombre),tramite:validarTramite(perfil.tramite ?? null)};
   } catch { throw new Error('No se pudo verificar el perfil cifrado.'); }
 }
 
@@ -126,17 +144,29 @@ export function crearPerfil({ventana = globalThis.window, enviar = globalThis.fe
   async function abrirCon(op,llave,crear,nombre) {
     op.llave = llave;
     const cuenta = await derivar(llave);
-    const carga = crear ? {accion:'crear',paquete:await cifrar(nombre,cuenta.clave,1)} : {accion:'leer'};
+    const carga = crear ? {accion:'crear',paquete:await cifrar(nombre,null,cuenta.clave,1)} : {accion:'leer'};
     const res = await solicitar(op,cuenta,carga);
     const perfil = await descifrar(cuenta,res);
-    if (crear && (perfil.version !== 1 || perfil.nombre !== nombre)) throw new Error('No se pudo verificar el perfil creado.');
+    if (crear && (perfil.version !== 1 || perfil.nombre !== nombre || perfil.tramite !== null)) throw new Error('No se pudo verificar el perfil creado.');
     vigente(op);
     if (sesion && sesion.llave !== cuenta.llave) olvidar(sesion.llave);
     sesion = {...cuenta,...perfil};
   }
+  async function guardarPerfil(op,cuenta,nombre,tramite) {
+    const version = cuenta.version + 1;
+    const paquete = await cifrar(nombre,tramite,cuenta.clave,version);
+    const res = await solicitar(op,cuenta,{accion:'guardar',version:cuenta.version,paquete});
+    const confirmado = await descifrar(cuenta,res);
+    if (confirmado.version !== version || confirmado.nombre !== nombre ||
+        JSON.stringify(confirmado.tramite) !== JSON.stringify(tramite))
+      throw new Error('No se pudo verificar el perfil guardado.');
+    vigente(op);
+    sesion = {...cuenta,...confirmado};
+  }
   return {
     get activa() { return sesion !== null; },
     get nombre() { return sesion?.nombre || ''; },
+    get tramite() { return sesion?.tramite ? {...sesion.tramite} : null; },
     get llave() { return sesion?.llave || ''; },
     crear(nombre = '') {
       return ejecutar(async op => {
@@ -158,16 +188,17 @@ export function crearPerfil({ventana = globalThis.window, enviar = globalThis.fe
       }
     },
     guardar(nombre) {
-      return ejecutar(async op => {
+      return ejecutar(op => {
         const cuenta = sesion;
         if (!cuenta) throw new Error('Abre tu cuenta antes de guardar.');
-        const limpio = validarNombre(nombre), version = cuenta.version + 1;
-        const paquete = await cifrar(limpio,cuenta.clave,version);
-        const res = await solicitar(op,cuenta,{accion:'guardar',version:cuenta.version,paquete});
-        const confirmado = await descifrar(cuenta,res);
-        if (confirmado.version !== version || confirmado.nombre !== limpio) throw new Error('No se pudo verificar el perfil guardado.');
-        vigente(op);
-        sesion = {...cuenta,...confirmado};
+        return guardarPerfil(op,cuenta,validarNombre(nombre),cuenta.tramite);
+      });
+    },
+    guardarTramite(tramite) {
+      return ejecutar(op => {
+        const cuenta = sesion;
+        if (!cuenta) throw new Error('Abre tu cuenta antes de guardar.');
+        return guardarPerfil(op,cuenta,cuenta.nombre,validarTramite(tramite));
       });
     },
     eliminar() {

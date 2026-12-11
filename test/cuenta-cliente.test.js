@@ -155,3 +155,97 @@ test('un dispositivo olvida el acceso recordado si la cuenta se eliminó desde o
   assert.equal(await nueva.restaurar(), false);
   assert.equal(equipo.guardado.size, 0);
 });
+
+async function paqueteDePrueba(llave,version,perfil) {
+  const bytes = Buffer.from(llave.slice('MANA1-'.length),'base64url');
+  const base = await crypto.subtle.importKey('raw',bytes,'HKDF',false,['deriveKey']);
+  const clave = await crypto.subtle.deriveKey({
+    name:'HKDF',hash:'SHA-256',salt:Buffer.from('mana-bot/cuenta/v1'),info:Buffer.from('perfil-cifrado')
+  },base,{name:'AES-GCM',length:256},false,['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cifrado = await crypto.subtle.encrypt({
+    name:'AES-GCM',iv,additionalData:Buffer.from('mana-bot/cuenta/perfil/v1/'+version)
+  },clave,Buffer.from(JSON.stringify(perfil)));
+  return {iv:Buffer.from(iv).toString('base64url'),contenido:Buffer.from(cifrado).toString('base64url')};
+}
+
+test('El perfil v1 con solo nombre admite un trámite explícito y lo recupera y olvida en dos dispositivos',async()=>{
+  const api=servidor();
+  const a=crearPerfil({ventana:dispositivo().pestana(),enviar:api.enviar});
+  const b=crearPerfil({ventana:dispositivo().pestana(),enviar:api.enviar});
+  await a.crear();
+  const llave=a.llave, acceso=api.llamadas[0].Authorization;
+  api.registros.set(acceso,{version:1,paquete:await paqueteDePrueba(llave,1,{nombre:'Nombre anterior'})});
+  await b.abrir(llave);
+  assert.equal(b.nombre,'Nombre anterior');
+  assert.equal(b.tramite,null);
+  assert.equal(api.registros.get(acceso).version,1);
+  const tramite={oficina:'Oficina de Catastro',folio:'CAT-194/X',fecha:'10 de agosto de 2026'};
+  await b.guardarTramite({...tramite,oficina:' '+tramite.oficina+' '});
+  assert.deepEqual(b.tramite,tramite);
+  const copia=b.tramite;
+  copia.folio='otro';
+  assert.deepEqual(b.tramite,tramite);
+  await assert.rejects(a.guardarTramite(null),{status:409});
+  assert.equal(a.tramite,null);
+  await a.abrir(llave);
+  assert.deepEqual(a.tramite,tramite);
+  await a.guardar('Nombre actualizado');
+  assert.deepEqual(a.tramite,tramite);
+  await assert.rejects(b.guardarTramite({oficina:'Otra'}),{status:409});
+  assert.deepEqual(b.tramite,tramite);
+  await b.abrir(llave);
+  assert.deepEqual(b.tramite,tramite);
+  assert.equal(b.nombre,'Nombre actualizado');
+  await b.guardarTramite(null);
+  assert.equal(b.tramite,null);
+  await a.abrir(llave);
+  assert.equal(a.tramite,null);
+  assert.equal(a.nombre,'Nombre actualizado');
+  for (const dato of Object.values(tramite)) assert(!JSON.stringify(api.llamadas).includes(dato));
+  for (const llamada of api.llamadas.filter(l=>l.cuerpo.accion==='guardar'))
+    assert.deepEqual(Object.keys(llamada.cuerpo).sort(),['accion','paquete','version']);
+});
+
+test('El trámite cifra solo los tres campos permitidos dentro de sus límites y omite campos vacíos',async()=>{
+  const api=servidor(),a=crearPerfil({ventana:dispositivo().pestana(),enviar:api.enviar});
+  await assert.rejects(a.guardarTramite({}),/Abre/);
+  await a.crear('Á'.repeat(100));
+  const llamadas=api.llamadas.length;
+  for (const valor of [undefined,[],false,{nombre:'x'},{contacto:'x'},{relato:'x'},
+    {oficina:10},{folio:'x'.repeat(101)},{oficina:'x'.repeat(161)},{fecha:'x'.repeat(65)},{fecha:'dos\nlíneas'}])
+    await assert.rejects(a.guardarTramite(valor));
+  assert.equal(api.llamadas.length,llamadas);
+  await a.guardarTramite({oficina:' Oficina ',fecha:' ',folio:''});
+  assert.deepEqual(a.tramite,{oficina:'Oficina'});
+  await a.guardarTramite({oficina:'',fecha:' '});
+  assert.equal(a.tramite,null);
+  const maximo={oficina:'𐐀'.repeat(160),folio:'𐐀'.repeat(100),fecha:'𐐀'.repeat(64)};
+  await a.guardar('𐐀'.repeat(100));
+  await a.guardarTramite(maximo);
+  await a.abrir(a.llave);
+  assert.deepEqual(a.tramite,maximo);
+  a.cerrar();
+  assert.equal(a.tramite,null);
+});
+
+test('Antes de aceptar una escritura se verifican el contenido del trámite y el esquema descifrado',async()=>{
+  const api=servidor();
+  let llave, reemplazo;
+  const a=crearPerfil({ventana:dispositivo().pestana(),enviar:async(url,opciones)=>{
+    if (!reemplazo) return api.enviar(url,opciones);
+    return Response.json({version:2,paquete:await paqueteDePrueba(llave,2,reemplazo)});
+  }});
+  await a.crear('Nombre');
+  llave=a.llave;
+  for (const falso of [
+    {nombre:'Nombre',tramite:{folio:'otro'}},
+    {nombre:'Nombre',tramite:{folio:'pedido',nombre:'otro'}},
+    {nombre:'Nombre',tramite:{folio:'pedido'},contacto:'otro'}
+  ]) {
+    reemplazo=falso;
+    await assert.rejects(a.guardarTramite({folio:'pedido'}),/verificar/);
+    assert.equal(a.tramite,null);
+    assert.equal(a.nombre,'Nombre');
+  }
+});
