@@ -18,3 +18,14 @@ test('Los enlaces anteriores de aportes y escritos llevan al chat sin pedir dato
     assert.ok(html.includes('#' + modo));
   }
 });
+
+test('La portada empieza sin respuestas y las sugerencias son preguntas que se envían al chat', () => {
+  const html = pagina('index.html');
+  assert.match(html, /<section\b(?=[^>]*\bid="conversation")(?=[^>]*\bhidden\b)[^>]*>/);
+  assert.doesNotMatch(html, /\bdata-case=|\bid="explain"|\bid="(?:detencion|cobro|violencia)"/);
+  const sugerencias = [...html.matchAll(/<button\b[^>]*\bdata-question\b[^>]*>([\s\S]*?)<\/button>/g)]
+    .map(coincidencia => coincidencia[1].replace(/<[^>]*>/g, '').trim());
+  assert.ok(sugerencias.length);
+  for (const pregunta of sugerencias) assert.match(pregunta, /^¿.+\?$/u);
+  assert.ok(html.indexOf('id="send-question"') < html.indexOf('data-question'));
+});

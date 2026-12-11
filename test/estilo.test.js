@@ -74,8 +74,7 @@ test('Respeta los párrafos de origen y devuelve intacto el texto corto', () => 
 test('El chat separa párrafos y mantiene el ajuste de texto en móvil', () => {
   assert.match(css, /\.chat-answer\s*\{[^}]*overflow-wrap:\s*anywhere/s);
   assert.match(css, /\.chat-answer\s+p\s*\+\s*p\s*\{[^}]*margin-top/s);
-  assert.match(css, /@media\s*\(max-width:\s*760px\)[\s\S]*?\.chat-answer\s+p/);
-  assert.match(css, /#result\s*\{[^}]*white-space:\s*pre-line/s);
+  assert.match(css, /\.chat-answer\s+p\s*\{[^}]*white-space:\s*pre-wrap/s);
 });
 
 test('La explicación acepta cantidades exactas de la fuente y rechaza cifras inventadas o contactos', async t => {

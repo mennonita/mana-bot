@@ -42,7 +42,8 @@ function cargarControlador() {
 
 const accountOpen = document.querySelector('#account-open');
 const accountKeyFile = document.querySelector('#account-key-file');
-const buttons = document.querySelectorAll('[data-case]');
+const questionSuggestions = [...document.querySelectorAll('button[data-question]')];
+const examples = document.querySelector('#examples');
 const panel = document.querySelector('#conversation');
 const questionComposer = document.querySelector('#question-composer');
 const questionInput = document.querySelector('#question-input');
@@ -63,7 +64,6 @@ const intentosEnlace = {
 };
 const cambiarAOrientacion = 'Cambiar a orientación jurídica';
 const tiposBloque = new Set(['titulo', 'aviso', 'normal']);
-let activeCase = 'detencion';
 let successfulTurns = [];
 let activeQuestionController;
 let activeQuestionTimer;
@@ -77,91 +77,41 @@ let lastLocationIntentUrl = '';
 document.querySelector('#about').addEventListener('click', () => document.querySelector('dialog').showModal());
 document.querySelector('#close-about').addEventListener('click', () => document.querySelector('dialog').close());
 
-const extra = document.querySelector('#extra');
-const explain = document.querySelector('#explain');
-const result = document.querySelector('#result');
-const sourcePanel = document.querySelector('#response-sources');
-const sourceList = document.querySelector('#sources-list');
-const officialSources = {
-  detencion: {
-    'cnpp-113': { url: 'https://www.diputados.gob.mx/LeyesBiblio/pdf/CNPP.pdf#page=32', jurisdiccion: 'MX' },
-    'defensoria-jal': { url: 'https://misprogramas.jalisco.gob.mx/programas/panel/programa/229', jurisdiccion: 'JAL' }
-  },
-  cobro: {
-    'fiscalia-jal': { url: 'https://fiscaliaanticorrupcion.jalisco.gob.mx/denuncia', jurisdiccion: 'JAL' },
-    'cedhj-queja': { url: 'https://cedhj.org.mx/formulario_queja', jurisdiccion: 'JAL' }
-  },
-  violencia: {
-    'cjm-servicios': { url: 'https://redcjm.jalisco.gob.mx/paginared_servicios', jurisdiccion: 'JAL' },
-    'cjm-sedes': { url: 'https://redcjm.jalisco.gob.mx/paginared_sedes', jurisdiccion: 'JAL' }
-  }
-};
-let pending;
-function clearOutput() {
-  result.textContent = '';
-  sourceList.replaceChildren();
-  sourcePanel.hidden = true;
+function syncQuestionSuggestions() {
+  const busy = routingTurn || Boolean(activeQuestionController);
+  for (const button of questionSuggestions) button.disabled = busy;
 }
 
-function renderSources(sources, caseId) {
-  const allowed = officialSources[caseId] || {};
-  if (!Array.isArray(sources) || sources.length !== 2 || new Set(sources.map(source => source?.id)).size !== 2) return false;
-  const nodes = [];
-  for (const source of sources) {
-    const expected = allowed[source?.id];
-    const canonicalUrl = expected?.url;
-    let url;
-    try {
-      url = new URL(source.url);
-    } catch {
-      return false;
-    }
-    if (typeof source?.titulo !== 'string' || !source.titulo.trim() || !canonicalUrl || url.protocol !== 'https:' || url.href !== canonicalUrl || url.username || url.password || source.jurisdiccion !== expected.jurisdiccion) return false;
-    const item = document.createElement('li');
-    const link = document.createElement('a');
-    link.href = url.href;
-    link.rel = 'noreferrer';
-    link.textContent = source.titulo;
-    const jurisdiction = document.createElement('span');
-    jurisdiction.className = 'source-jurisdiction';
-    jurisdiction.textContent = expected.jurisdiccion === 'MX' ? 'México' : 'Jalisco';
-    item.append(link, jurisdiction);
-    nodes.push(item);
-  }
-  sourceList.replaceChildren(...nodes);
-  sourcePanel.hidden = false;
-  return true;
-}
-
-
-function showQuestionChat() {
-  extra.hidden = true;
-  panel.classList.add('chat-mode');
+function showQuestionChat(focusFromSuggestion = false) {
+  const focusWasInExamples = examples.contains(document.activeElement);
+  panel.hidden = false;
+  clearChatButton.hidden = false;
+  examples.hidden = true;
   panel.setAttribute('aria-label', 'Conversación');
   conversationLabel.textContent = 'Conversación';
-  for (const article of panel.querySelectorAll('article[id]')) article.hidden = true;
   chatThread.hidden = false;
   continueQuestionLink.hidden = false;
+  if (focusFromSuggestion && !questionComposer.contains(document.activeElement) &&
+      (focusWasInExamples || document.activeElement === document.body)) {
+    panel.focus({ preventScroll: true });
+  }
 }
 
-function showExampleMode() {
-  extra.hidden = !['https:', 'http:'].includes(location.protocol);
-  pending?.abort();
-  pending = undefined;
-  explain.disabled = false;
-  clearOutput();
-  panel.classList.remove('chat-mode');
-  panel.setAttribute('aria-label', 'Conversación de ejemplo');
-  conversationLabel.textContent = 'Ejemplo preparado';
+function hideQuestionChat() {
+  panel.hidden = true;
+  clearChatButton.hidden = true;
+  examples.hidden = false;
+  panel.setAttribute('aria-label', 'Conversación');
+  conversationLabel.textContent = 'Conversación';
   chatThread.hidden = true;
   continueQuestionLink.hidden = true;
-  for (const article of panel.querySelectorAll('article[id]')) article.hidden = article.id !== activeCase;
 }
 
 function scrollQuestionTurnIntoView(turn) {
-  if (window.matchMedia('(max-width: 760px)').matches) {
-    requestAnimationFrame(() => turn.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  }
+  const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+  requestAnimationFrame(() => {
+    if (turn.isConnected) turn.scrollIntoView({ behavior, block: 'start' });
+  });
 }
 
 continueQuestionLink.addEventListener('click', () => {
@@ -175,6 +125,7 @@ function setQuestionBusy(busy) {
   for (const button of chatThread.querySelectorAll('.retry-turn, .chat-option')) {
     button.disabled = busy || button.dataset.expired === 'true';
   }
+  syncQuestionSuggestions();
 }
 
 function createQuestionTurn(question) {
@@ -621,7 +572,7 @@ async function sendTurn(question, options = {}) {
   let references;
   function mostrar(etiqueta) {
     references = createQuestionTurn(etiqueta);
-    showQuestionChat();
+    showQuestionChat(options.fromSuggestion === true);
     scrollQuestionTurnIntoView(references.turn);
     return references;
   }
@@ -786,6 +737,13 @@ function submitComposer() {
 }
 
 sendQuestionButton.addEventListener('click', submitComposer);
+for (const button of questionSuggestions) {
+  button.addEventListener('click', () => {
+    if (button.hidden || button.disabled) return;
+    const question = button.textContent.trim();
+    if (question) sendTurn(question, {fromSuggestion:true});
+  });
+}
 questionInput.addEventListener('keydown', event => {
   if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return;
   event.preventDefault();
@@ -814,25 +772,13 @@ function limpiarConversacion(cancelarCuenta = true, conservarDemanda = false) {
   draftRevision += 1;
   controladorLocal?.reiniciar();
   chatThread.replaceChildren();
-  chatThread.hidden = true;
-  continueQuestionLink.hidden = true;
   questionInput.value = '';
+  questionStatus.textContent = '';
   setQuestionBusy(false);
-  showExampleMode();
-  questionStatus.textContent = 'Conversación borrada de esta pantalla.';
+  hideQuestionChat();
   questionInput.focus({ preventScroll: true });
 }
 clearChatButton.addEventListener('click', () => limpiarConversacion());
-
-for (const button of buttons) {
-  button.addEventListener('click', () => {
-    activeCase = button.dataset.case;
-    for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
-    showExampleMode();
-    panel.focus({ preventScroll: true });
-    if (window.matchMedia('(max-width: 760px)').matches) panel.scrollIntoView({ block: 'start' });
-  });
-}
 
 function openIntent(intent, updateLocation = false) {
   if (!intentosEnlace[intent]) return;
@@ -860,48 +806,8 @@ function startLocationIntent() {
   openIntent(intent);
 }
 
-explain.addEventListener('click', async () => {
-  const controller = new AbortController();
-  pending = controller;
-  const timer = setTimeout(() => controller.abort(), 14000);
-  explain.disabled = true;
-  clearOutput();
-  result.textContent = 'Buscando en las fuentes oficiales…';
-  try {
-    const caseId = activeCase;
-    const request = () => fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ caseId }),
-      signal: controller.signal
-    });
-    let response = await request();
-    while (response.status === 202 && !controller.signal.aborted) {
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      response = await request();
-    }
-    const answer = await response.json();
-    const usarFichas = response.status === 503 && answer.modo === 'fichas';
-    if ((!response.ok && !usarFichas) || response.status === 202) throw new Error();
-    if (pending === controller && answer.text && renderSources(answer.sources, caseId)) {
-      result.textContent = usarFichas ? 'Las fichas oficiales indican lo siguiente.\n\n' + answer.text : answer.text;
-    } else if (pending === controller) {
-      clearOutput();
-      result.textContent = 'No pude verificar las dos fuentes oficiales. Revisa el ejemplo preparado y sus fuentes.';
-    }
-  } catch {
-    if (pending === controller) {
-      clearOutput();
-      result.textContent = 'La explicación con IA o sus fuentes no están disponibles. Revisa el ejemplo preparado y sus fuentes.';
-    }
-  } finally {
-    clearTimeout(timer);
-    if (pending === controller) explain.disabled = false;
-  }
-});
-
-
-showExampleMode();
+hideQuestionChat();
+syncQuestionSuggestions();
 window.addEventListener('hashchange', startLocationIntent);
 window.addEventListener('popstate', startLocationIntent);
 startLocationIntent();
