@@ -191,3 +191,15 @@ test('Si falla la IA guiada, ofrece los mismos extractos oficiales mientras se r
   }
   assert.equal(provider.mock.callCount(), 1);
 });
+
+test('Una caché sin cuota conserva los fragmentos ya verificados', async () => {
+  const db = database();
+  const bindings = { ...env, DB: { prepare(sql) {
+    if (sql.startsWith('INSERT INTO explicaciones')) throw new Error('daily write limit');
+    return db.prepare(sql);
+  } } };
+  const res = await chat({caseId:'detencion'}, bindings);
+  const body = await res.json();
+  assert.equal(body.modo, 'fichas');
+  assert.equal(body.sources.length, 2);
+});

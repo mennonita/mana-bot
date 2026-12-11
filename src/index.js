@@ -152,8 +152,9 @@ export default {
     const body = await request.json().catch(() => null);
     if (!cases.has(body?.caseId) || Object.keys(body).length !== 1) return reply({}, 400);
     if (!enabled) return reply({}, 503);
+    let rows;
     try {
-      const rows = await retrieve(body.caseId, env);
+      rows = await retrieve(body.caseId, env);
       if (!rows) return reply({}, 503);
       const key = await cacheKey(body.caseId, env.OPENAI_MODEL, rows);
       const cached = await env.DB.prepare('SELECT texto FROM explicaciones WHERE caso=? AND siguiente>unixepoch()').bind(key).first();
@@ -174,7 +175,7 @@ export default {
       await env.DB.prepare('UPDATE explicaciones SET texto=? WHERE caso=?').bind(text, key).run();
       return reply({ ...payload, cached: false });
     } catch {
-      return reply({}, 503);
+      return rows ? mostrarFichas(rows) : reply({}, 503);
     }
   }
 };
