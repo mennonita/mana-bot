@@ -80,7 +80,7 @@ VALUES
     'Denuncia en línea de posibles hechos de corrupción ante la FECC de Jalisco',
     'https://fiscaliaanticorrupcion.jalisco.gob.mx/denuncia',
     '2026-12-11.2', 'cobro denuncia denunciar anónima anonimato seguimiento corrupción mordida soborno dinero policía fiscalía',
-    'La Fiscalía Especializada en Combate a la Corrupción de Jalisco recibe denuncias sobre posibles hechos de corrupción en su formulario oficial. En el portal de la Fiscalía Anticorrupción de Jalisco se pueden presentar denuncias anónimas. El portal de la Fiscalía Anticorrupción de Jalisco indica que el correo electrónico es opcional y permite recibir un número de seguimiento.'
+    'La Fiscalía Especializada en Combate a la Corrupción de Jalisco recibe denuncias sobre posibles hechos de corrupción en su formulario oficial. En el portal de la Fiscalía Anticorrupción de Jalisco se pueden presentar denuncias anónimas. Para recibir por correo un número de seguimiento de la denuncia, la Fiscalía Anticorrupción de Jalisco pide indicar un correo electrónico en su formulario. La Fiscalía permite presentar la denuncia aunque se deje vacío el campo de correo.'
   ),
   -- Congreso del Estado de Jalisco · Constitución Política del Estado de Jalisco
   -- Artículo 10, página 13 del PDF. Consulta 2026-12-11.
