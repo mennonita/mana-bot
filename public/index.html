@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Maña Bot · Orientación jurídica gratuita</title>
+  <link rel="stylesheet" href="./estilos.css">
+  <script src="./chat.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <div class="brand"><span aria-hidden="true">~</span>Maña Bot</div>
+      <div class="utilities">
+        <button id="about" type="button">El proyecto</button>
+        <a class="exit" href="https://www.google.com.mx/" rel="noreferrer">Salir rápido ↗</a>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="chooser" aria-label="Casos disponibles">
+      <p class="eyebrow">Orientación jurídica gratuita</p>
+      <h1>¿Qué está <br>pasando<span>?</span></h1>
+      <p class="intro">Prueba un caso ficticio de Jalisco. Elige una situación para conocer tus opciones.</p>
+      <nav aria-label="Ejemplos">
+        <button data-case="detencion" aria-pressed="true">Detuvieron a un familiar</button>
+        <button data-case="cobro" aria-pressed="false">Me piden una mordida</button>
+        <button data-case="violencia" aria-pressed="false">Mi pareja me amenaza</button>
+      </nav>
+      <details class="infancia">
+        <summary>¿Hay una niña, niño o adolescente en riesgo?</summary>
+        <p>Si hay peligro inmediato, llama al <a href="tel:911">911</a> si puedes hacerlo con seguridad. Para orientación sobre maltrato infantil, contacta al DIF Jalisco al <a href="tel:+523330308200">33 3030 8200</a>, extensión 7114.</p>
+        <a href="https://difjalisco.gob.mx/quienes-somos/directorio/Procuradur%C3%ADa-de-Protecci%C3%B3n-de-Ni%C3%B1as%2C-Ni%C3%B1os-y-Adolescentes-del-Estado-de-Jalisco">Directorio del DIF Jalisco ↗</a>
+      </details>
+    </section>
+    <section id="conversation" tabindex="-1" aria-label="Conversación de ejemplo">
+      <div class="topline"><strong>Maña Bot</strong><span>Ejemplo preparado</span></div>
+      <article id="detencion">
+        <h2>Se llevaron a mi hermano. No sabemos dónde está y no tenemos para un abogado.</h2>
+        <p>Si desconocen su paradero, pueden <a href="https://consultasdetenciones.sspc.gob.mx/">consultar el Registro Nacional de Detenciones</a> y acudir de inmediato a la <a href="https://comisiondebusqueda.jalisco.gob.mx/">Comisión de Búsqueda de Jalisco</a>. Un registro sin resultados no descarta la detención.</p>
+        <p>En una detención penal, la persona adulta imputada tiene derecho a conocer el motivo, guardar silencio y comunicarse con un familiar y con su defensa.</p>
+        <details><summary>¿Cómo pido ayuda gratuita?</summary>
+          <p>Puedes preguntar «¿A disposición de qué autoridad está y cómo puede pedir un defensor público?». Si el asunto es local, consulta la <a href="https://misprogramas.jalisco.gob.mx/programas/panel/programa/229">Defensoría Pública de Jalisco</a>. Si es federal, consulta el <a href="https://ifdp.oaj.gob.mx/conocenos?data=delegaciones">directorio federal</a>.</p>
+        </details>
+        <div class="sources"><a href="https://www.diputados.gob.mx/LeyesBiblio/pdf/CNPP.pdf#page=32">CNPP, art. 113 ↗</a><a href="https://www.diputados.gob.mx/LeyesBiblio/pdf/CPEUM.pdf#page=25">Constitución, art. 20 B ↗</a></div>
+      </article>
+      <article id="cobro" hidden>
+        <h2>Un policía me dice que por dinero deja salir a mi hermano. ¿Qué hago?</h2>
+        <p>Es una señal de posible abuso. Cuida tu seguridad y evita confrontaciones. Ante peligro inmediato llama al <a href="tel:911">911</a> si es seguro hacerlo.</p>
+        <p>Para conseguir defensa sin pagar a un particular, puedes pedir orientación a la <a href="https://misprogramas.jalisco.gob.mx/programas/panel/programa/229">Defensoría Pública de Jalisco</a> sobre un asunto penal local.</p>
+        <details><summary>¿Dónde puedo reportarlo?</summary>
+          <p>La Fiscalía Anticorrupción recibe denuncias de posibles hechos de corrupción. Para quejas por posibles violaciones de derechos humanos de autoridades locales, está la Comisión Estatal de Derechos Humanos Jalisco.</p>
+        </details>
+        <div class="sources"><a href="https://fiscaliaanticorrupcion.jalisco.gob.mx/denuncia">Denuncia ante Fiscalía ↗</a><a href="https://cedhj.org.mx/formulario_queja">Queja ante CEDHJ ↗</a></div>
+      </article>
+      <article id="violencia" hidden>
+        <h2>Mi pareja me amenaza y controla mi dinero. ¿Dónde puedo pedir ayuda sin pagar?</h2>
+        <p><strong>Si hay peligro ahora</strong>, llama al <a href="tel:911">911</a> si puedes hacerlo con seguridad. En Jalisco puedes decir «Código Violeta».</p>
+        <p>El Centro de Justicia para las Mujeres de Guadalajara ofrece atención gratuita las 24 horas. Llama al <a href="tel:+523336681880">33 3668 1880</a>, extensión 2. Puedes preguntar por apoyo psicológico, asesoría jurídica y medidas de protección.</p>
+        <details><summary>¿Y si revisan mi teléfono?</summary>
+          <p>Si es posible, usa otro dispositivo al que esa persona no tenga acceso. «Salir rápido» abre otra página. La visita puede seguir en tu historial.</p>
+        </details>
+        <div class="sources"><a href="https://redcjm.jalisco.gob.mx/">Servicios de la Red CJM ↗</a><a href="https://redcjm.jalisco.gob.mx/paginared_sedes">Sedes y teléfonos ↗</a></div>
+      </article>
+      <div id="extra" hidden>
+        <button id="explain" type="button">Explicar con IA</button>
+        <p id="result" role="status"></p>
+      </div>
+    </section>
+  </main>
+  <footer><span>Demo con casos ficticios · Información general</span><a href="tel:911">Emergencias · 911</a></footer>
+  <dialog aria-labelledby="mission">
+    <form method="dialog"><button aria-label="Cerrar">×</button></form>
+    <h2 id="mission">Tus derechos, aunque no tengas palancas.</h2>
+    <p>Queremos que cualquier persona en México pueda encontrar orientación jurídica gratuita. Empezamos con ejemplos de Jalisco.</p>
+    <p>¿Ejerces el derecho? Comparte con el equipo del hackatón una barrera que conozcas, dónde ocurre, una vía legal para resolverla y su fuente. Usa ejemplos ficticios sin datos de clientes. Cada aporte requiere revisión antes de incorporarse.</p>
+    <p>La demo ofrece información general. Para evaluar tu caso, acude a una persona profesional del derecho.</p>
+  </dialog>
+</body>
+</html>
